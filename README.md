@@ -25,3 +25,6 @@ To launch go2 in **test_scene.xml**
 cd go2_ws
 python -m mujoco.viewer --mjcf=models/go2/test_scene.xml 
 ```
+### References
+
+GO2 model: https://github.com/google-deepmind/mujoco_menagerie
