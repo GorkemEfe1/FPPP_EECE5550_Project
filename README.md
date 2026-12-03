@@ -19,3 +19,9 @@ ice
 ice has the lowest mud is a bit better normal is normal.
 
 We have an editable map, by changing the text symbols in LAYOUT, we can create any rectangle map configuration.
+
+To launch go2 in **test_scene.xml**
+```sh
+cd go2_ws
+python -m mujoco.viewer --mjcf=models/go2/test_scene.xml 
+```
