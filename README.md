@@ -27,5 +27,5 @@ python -m mujoco.viewer --mjcf=models/go2/test_scene.xml
 ```
 ### References
 
-GO2 model: https://github.com/google-deepmind/mujoco_menagerie \\
+GO2 model: https://github.com/google-deepmind/mujoco_menagerie \
 MIT Cheetah 3 Convex Model-Predictive Control: https://dspace.mit.edu/entities/publication/bc8c7e1e-5830-443f-a879-787947111fcf
