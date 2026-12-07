@@ -2,7 +2,7 @@
 ```sh
 cd ~/go1_ws
 source path to u virtual env
-python make_world.py
+python python scripts/make_world.py
 ```
 To make map changes,
 
