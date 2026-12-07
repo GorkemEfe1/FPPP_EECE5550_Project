@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]  # repo root
 
 def scene_path(robot: str = "go1") -> Path:
     """Flat-floor scene used by load_model and the tests."""
-    path = ROOT / "models" / robot / "worlds" / "test.world.xml"
+    path = ROOT/"models"/robot/"worlds"/"test.world.xml"
     if not path.exists():
         raise FileNotFoundError(f"{path} not found.")
     return path
