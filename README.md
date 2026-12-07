@@ -1,6 +1,7 @@
 ### Steps for setup
 ```sh
 source <path to u virtual env>/bin/activate
+mkdir go1_ws
 cd go1_ws/
 pip install -e .
 unset PYTHONPATH   
