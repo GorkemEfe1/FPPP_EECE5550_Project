@@ -2,12 +2,12 @@
 ```sh
 cd ~/go1_ws
 source path to u virtual env
-python python scripts/make_world.py
+python scripts/make_world.py
 ```
 To make map changes,
 
 Edit LAYOUT (or FRICTION, TILE) in the script.
-Run python make_path_world.py.
+Run python make_world.py.
 Hit Reload in the viewer. It rereads the XML from disk, so you don't need to restart the viewer.
 
 3 different terrains
@@ -23,7 +23,18 @@ To launch go1 in **test.world.xml**
 ```sh
 cd go1_ws
 python scripts/launch_world.py
+
 ```
+To launch go1 in other world file
+
+```sh
+python scripts/launch_world.py --world models/go1/worlds/path.world.xml
+```
+To launch go1 with velocity (m/s)
+```sh
+python scripts/launch_world.py --world models/go1/worlds/path.world.xml --command 0.5
+```
+
 ### References
 
 [GO1 model](https://github.com/google-deepmind/mujoco_menagerie/tree/main/unitree_go1) \
