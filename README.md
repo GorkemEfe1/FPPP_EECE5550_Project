@@ -1,10 +1,9 @@
-To run the map script:
-
-cd ~/Projects/cheetah_project
-source mr_proj/bin/activate
-python make_path_world.py
-python -m mujoco.viewer --mjcf=path_world.xml
-
+### To run the map script:
+```sh
+cd ~/go1_ws
+source path to u virtual env
+python make_world.py
+```
 To make map changes,
 
 Edit LAYOUT (or FRICTION, TILE) in the script.
@@ -20,10 +19,10 @@ ice has the lowest mud is a bit better normal is normal.
 
 We have an editable map, by changing the text symbols in LAYOUT, we can create any rectangle map configuration.
 
-To launch go1 in **test_scene.xml**
+To launch go1 in **test.world.xml**
 ```sh
 cd go1_ws
-python -m mujoco.viewer --mjcf=models/go2/test_scene.xml 
+python scripts/launch_world.py
 ```
 ### References
 
