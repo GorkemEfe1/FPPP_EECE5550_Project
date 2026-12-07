@@ -74,7 +74,6 @@ def tile_friction_lookup(model: mujoco.MjModel, default: float = 0.6):
     return mu_at
 
 
-
 @dataclass
 class RobotIds:
     trunk: int
