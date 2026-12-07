@@ -1,7 +1,16 @@
+### Steps for setup
+```sh
+source <path to u virtual env>/bin/activate
+cd go1_ws/
+pip install -e .
+unset PYTHONPATH   
+pytest -q
+```
+
 ### To run the map script:
 ```sh
 cd ~/go1_ws
-source path to u virtual env
+source <path to u virtual env>/bin/activate
 python scripts/make_world.py
 ```
 To make map changes,
