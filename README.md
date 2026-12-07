@@ -47,7 +47,7 @@ go1_ws/
 ### To run the map generator script
 ```sh
 source <path to u virtual env>/bin/activate
-cd ~/go1_ws
+cd go1_ws/
 python scripts/make_world.py
 ```
 ### To make map changes,
