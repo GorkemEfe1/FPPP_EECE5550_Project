@@ -7,6 +7,40 @@ unset PYTHONPATH
 pytest -q
 ```
 
+### Directory structure
+
+go1_ws/
+├── controller_mpc
+│   ├── controller.py
+│   ├── __init__.py
+│   ├── model.py
+│   ├── mpc.py
+│   └── sim.py
+├── models
+│   └── go1
+│       ├── assets
+│       │   ├── calf.stl
+│       │   ├── hip.stl
+│       │   ├── thigh_mirror.stl
+│       │   ├── thigh.stl
+│       │   └── trunk.stl
+│       ├── go1.xml
+│       ├── LICENSE
+│       └── worlds
+│           ├── path.world.xml
+│           └── test.world.xml
+├── pyproject.toml
+├── research
+│   ├── Mit_cheetah_MPC.pdf
+│   └── MPC on MiT Cheetah_notes.pdf
+├── scripts
+│   ├── launch_world.py
+│   └── make_world.py
+└── tests
+    ├── test_mpc.py
+    └── test_sim.py
+
+
 ### To run the map script:
 ```sh
 cd ~/go1_ws
