@@ -39,12 +39,9 @@ def reset(model: mujoco.MjModel, data: mujoco.MjData, ctrl: MPCController) -> No
 
 
 def main(argv: list[str] | None = None) -> None:
-    p = argparse.ArgumentParser(description=__doc__,
-                                formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--world", type=Path,
-                   default=ROOT / "models" / "go1" / "worlds" / "test.world.xml")
-    p.add_argument("--command", type=float, default=0.0,
-                   help="forward speed in m/s; 0 = stand still")
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--world", type=Path, default=ROOT/"models"/"go1"/"worlds"/"test.world.xml")
+    p.add_argument("--command", type=float, default=0.0, help="forward speed in m/s; 0 = stand still")
     args = p.parse_args(argv)
 
     model = load_world(args.world)

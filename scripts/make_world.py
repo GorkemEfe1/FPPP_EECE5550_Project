@@ -16,8 +16,8 @@ import argparse
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]  # repo root
-ROBOT_DIR = ROOT / "models" / "go1"
-WORLD_DIR = ROBOT_DIR / "worlds"
+ROBOT_DIR = ROOT/"models"/"go1"
+WORLD_DIR = ROBOT_DIR/"worlds"
 
 TILE = 1.0          # metres per tile
 WALL_H = 0.15       # border curb height (m) so the robot can't walk off the edge
