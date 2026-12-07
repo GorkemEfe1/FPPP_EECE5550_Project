@@ -65,7 +65,7 @@ ice has the lowest mud is a bit better normal is normal.
 
 We have an editable map, by changing the text symbols in LAYOUT, we can create any rectangle map configuration.
 
-To launch go1 in **test.world.xml**
+To launch go1 in test.world.xml**(default)**
 ```sh
 cd go1_ws
 python scripts/launch_world.py
