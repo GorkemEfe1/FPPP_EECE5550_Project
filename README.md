@@ -3,7 +3,7 @@
 source <path to u virtual env>/bin/activate
 mkdir go1_ws
 cd go1_ws/
-pip install -e .
+pip install -e ".[dev]"
 unset PYTHONPATH   
 pytest -q
 ```
