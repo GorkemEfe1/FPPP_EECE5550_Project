@@ -8,7 +8,7 @@ Generates friction-map worlds for the Go1
     python scripts/make_world.py --list     # show the available names
 
 Row 0 of a layout is the TOP (far +y). Each character = one TILE x TILE floor tile.
-  .  normal ground     i  ice     m  mud
+  .  normal ground     i  ice     o  obstacle (1 m cube)
   S  start (normal)    G  goal (normal)
 """
 
@@ -26,7 +26,7 @@ FRICTION = {        # sliding friction coefficient per tile type
     ".": 1.0,
     "S": 1.0,
     "G": 1.0,
-    "m": 0.4,
+    "o": 0.4,
     "i": 0.15,
 }
 
@@ -34,23 +34,75 @@ COLOR = {
     ".": "0.45 0.40 0.35 1",
     "S": "0.45 0.40 0.35 1",
     "G": "0.45 0.40 0.35 1",
-    "m": "0.35 0.25 0.15 1",
+    "o": "0.35 0.25 0.15 1",
     "i": "0.75 0.90 1.00 1",
 }
 
 # name -> layout. Each name becomes models/go1/worlds/<name>.world.xml
 WORLDS = {
     "path": [
-        "...mmmmmm....G",
-        "...mmmmmm.....",
+        "...oooooo....G",
+        "...oooooo.....",
         ".....iiiiii...",
         "....iiiiiiii..",
         "...iiiiiiiii..",
-        "...iiiimmiii..",
+        "...iiiiooiii..",
         "..iiiiiiiii...",
         "..iiiiiiii....",
         "..............",
-        "S...iiiiiiii..",
+        "S.o.iiiiiiii..",
+    ],
+        # Mostly ice: a winding lane of normal ground, or straight across the ice.
+    "icefield": [
+        "iiiiiiiii....G",
+        "iiioiiiii.iiii",
+        "iiiiiiiii.ioii",
+        "iiii......iiii",
+        "iioi.iiiiiiooi",
+        "iiii.iiiiiiiii",
+        "i.....iioiiiii",
+        "i.iiiiiiiiiiii",
+        "i.iiiioiiiiiii",
+        "S.iiiiiiiiiiii",
+    ],
+    # Obstacle walls with gaps; some gaps are icy.
+    "gates": [
+        "iiii.........G",
+        "iiii..........",
+        "oooo.oooooo.oo",
+        "..............",
+        "....iiiiii....",
+        "oooiiooooo.ooo",
+        "...ii.........",
+        "..............",
+        ".o.ooooo.ooooo",
+        "S.......iiiiii",
+    ],
+    # Maze of obstacles with small ice patches.
+    "maze": [
+        ".....o.......G",
+        ".ooo.o.ooooo..",
+        ".o...o.o...o.o",
+        ".o.ooo.o.o.o..",
+        ".o.i...o.o.oo.",
+        ".o.ooooo.o..i.",
+        ".i.......oo.o.",
+        ".ooooo.o..o.o.",
+        "......io.o....",
+        "S.oo.o...o.oo.",
+    ],
+    # Central obstacle block: go round the left on normal ground or the right on ice.
+    "split": [
+        ".............G",
+        "............ii",
+        "..oooooooo..ii",
+        "..oooooooo..ii",
+        "..oo....oo..ii",
+        "..oo.ii.oo..ii",
+        "..oooooooo..ii",
+        "..oooooooo....",
+        "..............",
+        "S.......iiiiii",
     ],
 }
 
@@ -79,7 +131,11 @@ def build_xml(name: str, layout: list[str]) -> tuple[str, tuple, tuple]:
                 # priority 2: the tile's friction wins over the foot's in a contact
                 f'priority="2" rgba="{COLOR[ch]}"/>'
             )
-
+            if ch == "o":
+                tiles.append(
+                    f'    <geom name="obstacle_r{r}_c{c}" type="box" size="{h} {h} {h}" '
+                    f'pos="{x:.3f} {y:.3f} {h:.3f}" rgba="{COLOR[ch]}"/>'
+                )
     # Border curbs (thin boxes around the rectangle)
     t = 0.05
     walls = [

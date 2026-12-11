@@ -1,0 +1,14 @@
+README.md
+pyproject.toml
+controller_mpc/__init__.py
+controller_mpc/controller.py
+controller_mpc/model.py
+controller_mpc/mpc.py
+controller_mpc/sim.py
+go1_ws.egg-info/PKG-INFO
+go1_ws.egg-info/SOURCES.txt
+go1_ws.egg-info/dependency_links.txt
+go1_ws.egg-info/requires.txt
+go1_ws.egg-info/top_level.txt
+tests/test_mpc.py
+tests/test_sim.py
