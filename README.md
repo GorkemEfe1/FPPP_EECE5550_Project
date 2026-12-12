@@ -80,7 +80,12 @@ To launch go1 with velocity (m/s)
 ```sh
 python scripts/launch_world.py --world models/go1/worlds/path.world.xml --command 0.5
 ```
+### MAP 
 
+Run this script to go over the different maps obv we would have, a tester script that takes the maps and iterates through
+```sh
+for w in models/go1/worlds/*.world.xml; do echo "=== $w"; python scripts/launch_world.py --world "$w"; sleep 1 || break; done
+```
 ### References
 
 [GO1 model](https://github.com/google-deepmind/mujoco_menagerie/tree/main/unitree_go1) \

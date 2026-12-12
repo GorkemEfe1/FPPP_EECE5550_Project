@@ -1,0 +1,10 @@
+mujoco>=3.2
+numpy>=1.26
+scipy>=1.11
+osqp>=1.0
+matplotlib>=3.8
+
+[dev]
+pytest>=8
+mypy>=1.8
+ruff>=0.4
