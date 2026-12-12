@@ -6,3 +6,9 @@ mujoco_menagerie/
 MUJOCO_LOG.TXT
 whatsapp.desktop
 .idea/
+.venv/
+*.egg-info/
+.pytest_cache/
+# regenerated from a seed / by the tests
+models/go1/worlds/random_*.world.xml
+models/go1/worlds/test_corner.world.xml

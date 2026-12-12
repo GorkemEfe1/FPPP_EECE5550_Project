@@ -20,7 +20,7 @@ dependencies = [
 dev = ["pytest>=8", "mypy>=1.8", "ruff>=0.4"]
 
 [tool.setuptools]
-packages = ["controller_mpc"]
+packages = ["controller_mpc", "Planner", "scripts"]
 
 [tool.ruff]
 line-length = 100

@@ -11,18 +11,18 @@
     <geom name="tile_r0_c0_." type="box" size="0.5 0.5 0.05" pos="0.500 9.500 -0.05" friction="1.0 0.005 0.0001" priority="2" rgba="0.45 0.40 0.35 1"/>
     <geom name="tile_r0_c1_." type="box" size="0.5 0.5 0.05" pos="1.500 9.500 -0.05" friction="1.0 0.005 0.0001" priority="2" rgba="0.45 0.40 0.35 1"/>
     <geom name="tile_r0_c2_." type="box" size="0.5 0.5 0.05" pos="2.500 9.500 -0.05" friction="1.0 0.005 0.0001" priority="2" rgba="0.45 0.40 0.35 1"/>
-    <geom name="tile_r0_c3_o" type="box" size="0.5 0.5 0.05" pos="3.500 9.500 -0.05" friction="0.4 0.005 0.0001" priority="2" rgba="0.35 0.25 0.15 1"/>
-    <geom name="obstacle_r0_c3" type="box" size="0.5 0.5 0.5" pos="3.500 9.500 0.500" rgba="0.35 0.25 0.15 1"/>
-    <geom name="tile_r0_c4_o" type="box" size="0.5 0.5 0.05" pos="4.500 9.500 -0.05" friction="0.4 0.005 0.0001" priority="2" rgba="0.35 0.25 0.15 1"/>
-    <geom name="obstacle_r0_c4" type="box" size="0.5 0.5 0.5" pos="4.500 9.500 0.500" rgba="0.35 0.25 0.15 1"/>
-    <geom name="tile_r0_c5_o" type="box" size="0.5 0.5 0.05" pos="5.500 9.500 -0.05" friction="0.4 0.005 0.0001" priority="2" rgba="0.35 0.25 0.15 1"/>
-    <geom name="obstacle_r0_c5" type="box" size="0.5 0.5 0.5" pos="5.500 9.500 0.500" rgba="0.35 0.25 0.15 1"/>
-    <geom name="tile_r0_c6_o" type="box" size="0.5 0.5 0.05" pos="6.500 9.500 -0.05" friction="0.4 0.005 0.0001" priority="2" rgba="0.35 0.25 0.15 1"/>
-    <geom name="obstacle_r0_c6" type="box" size="0.5 0.5 0.5" pos="6.500 9.500 0.500" rgba="0.35 0.25 0.15 1"/>
-    <geom name="tile_r0_c7_o" type="box" size="0.5 0.5 0.05" pos="7.500 9.500 -0.05" friction="0.4 0.005 0.0001" priority="2" rgba="0.35 0.25 0.15 1"/>
-    <geom name="obstacle_r0_c7" type="box" size="0.5 0.5 0.5" pos="7.500 9.500 0.500" rgba="0.35 0.25 0.15 1"/>
-    <geom name="tile_r0_c8_o" type="box" size="0.5 0.5 0.05" pos="8.500 9.500 -0.05" friction="0.4 0.005 0.0001" priority="2" rgba="0.35 0.25 0.15 1"/>
-    <geom name="obstacle_r0_c8" type="box" size="0.5 0.5 0.5" pos="8.500 9.500 0.500" rgba="0.35 0.25 0.15 1"/>
+    <geom name="tile_r0_c3_o" type="box" size="0.5 0.5 0.05" pos="3.500 9.500 -0.05" friction="1.0 0.005 0.0001" priority="2" rgba="0.20 0.20 0.20 1"/>
+    <geom name="obstacle_r0_c3" type="box" size="0.5 0.5 0.5" pos="3.500 9.500 0.500" rgba="0.20 0.20 0.20 1"/>
+    <geom name="tile_r0_c4_o" type="box" size="0.5 0.5 0.05" pos="4.500 9.500 -0.05" friction="1.0 0.005 0.0001" priority="2" rgba="0.20 0.20 0.20 1"/>
+    <geom name="obstacle_r0_c4" type="box" size="0.5 0.5 0.5" pos="4.500 9.500 0.500" rgba="0.20 0.20 0.20 1"/>
+    <geom name="tile_r0_c5_o" type="box" size="0.5 0.5 0.05" pos="5.500 9.500 -0.05" friction="1.0 0.005 0.0001" priority="2" rgba="0.20 0.20 0.20 1"/>
+    <geom name="obstacle_r0_c5" type="box" size="0.5 0.5 0.5" pos="5.500 9.500 0.500" rgba="0.20 0.20 0.20 1"/>
+    <geom name="tile_r0_c6_o" type="box" size="0.5 0.5 0.05" pos="6.500 9.500 -0.05" friction="1.0 0.005 0.0001" priority="2" rgba="0.20 0.20 0.20 1"/>
+    <geom name="obstacle_r0_c6" type="box" size="0.5 0.5 0.5" pos="6.500 9.500 0.500" rgba="0.20 0.20 0.20 1"/>
+    <geom name="tile_r0_c7_o" type="box" size="0.5 0.5 0.05" pos="7.500 9.500 -0.05" friction="1.0 0.005 0.0001" priority="2" rgba="0.20 0.20 0.20 1"/>
+    <geom name="obstacle_r0_c7" type="box" size="0.5 0.5 0.5" pos="7.500 9.500 0.500" rgba="0.20 0.20 0.20 1"/>
+    <geom name="tile_r0_c8_o" type="box" size="0.5 0.5 0.05" pos="8.500 9.500 -0.05" friction="1.0 0.005 0.0001" priority="2" rgba="0.20 0.20 0.20 1"/>
+    <geom name="obstacle_r0_c8" type="box" size="0.5 0.5 0.5" pos="8.500 9.500 0.500" rgba="0.20 0.20 0.20 1"/>
     <geom name="tile_r0_c9_." type="box" size="0.5 0.5 0.05" pos="9.500 9.500 -0.05" friction="1.0 0.005 0.0001" priority="2" rgba="0.45 0.40 0.35 1"/>
     <geom name="tile_r0_c10_." type="box" size="0.5 0.5 0.05" pos="10.500 9.500 -0.05" friction="1.0 0.005 0.0001" priority="2" rgba="0.45 0.40 0.35 1"/>
     <geom name="tile_r0_c11_." type="box" size="0.5 0.5 0.05" pos="11.500 9.500 -0.05" friction="1.0 0.005 0.0001" priority="2" rgba="0.45 0.40 0.35 1"/>
@@ -31,18 +31,18 @@
     <geom name="tile_r1_c0_." type="box" size="0.5 0.5 0.05" pos="0.500 8.500 -0.05" friction="1.0 0.005 0.0001" priority="2" rgba="0.45 0.40 0.35 1"/>
     <geom name="tile_r1_c1_." type="box" size="0.5 0.5 0.05" pos="1.500 8.500 -0.05" friction="1.0 0.005 0.0001" priority="2" rgba="0.45 0.40 0.35 1"/>
     <geom name="tile_r1_c2_." type="box" size="0.5 0.5 0.05" pos="2.500 8.500 -0.05" friction="1.0 0.005 0.0001" priority="2" rgba="0.45 0.40 0.35 1"/>
-    <geom name="tile_r1_c3_o" type="box" size="0.5 0.5 0.05" pos="3.500 8.500 -0.05" friction="0.4 0.005 0.0001" priority="2" rgba="0.35 0.25 0.15 1"/>
-    <geom name="obstacle_r1_c3" type="box" size="0.5 0.5 0.5" pos="3.500 8.500 0.500" rgba="0.35 0.25 0.15 1"/>
-    <geom name="tile_r1_c4_o" type="box" size="0.5 0.5 0.05" pos="4.500 8.500 -0.05" friction="0.4 0.005 0.0001" priority="2" rgba="0.35 0.25 0.15 1"/>
-    <geom name="obstacle_r1_c4" type="box" size="0.5 0.5 0.5" pos="4.500 8.500 0.500" rgba="0.35 0.25 0.15 1"/>
-    <geom name="tile_r1_c5_o" type="box" size="0.5 0.5 0.05" pos="5.500 8.500 -0.05" friction="0.4 0.005 0.0001" priority="2" rgba="0.35 0.25 0.15 1"/>
-    <geom name="obstacle_r1_c5" type="box" size="0.5 0.5 0.5" pos="5.500 8.500 0.500" rgba="0.35 0.25 0.15 1"/>
-    <geom name="tile_r1_c6_o" type="box" size="0.5 0.5 0.05" pos="6.500 8.500 -0.05" friction="0.4 0.005 0.0001" priority="2" rgba="0.35 0.25 0.15 1"/>
-    <geom name="obstacle_r1_c6" type="box" size="0.5 0.5 0.5" pos="6.500 8.500 0.500" rgba="0.35 0.25 0.15 1"/>
-    <geom name="tile_r1_c7_o" type="box" size="0.5 0.5 0.05" pos="7.500 8.500 -0.05" friction="0.4 0.005 0.0001" priority="2" rgba="0.35 0.25 0.15 1"/>
-    <geom name="obstacle_r1_c7" type="box" size="0.5 0.5 0.5" pos="7.500 8.500 0.500" rgba="0.35 0.25 0.15 1"/>
-    <geom name="tile_r1_c8_o" type="box" size="0.5 0.5 0.05" pos="8.500 8.500 -0.05" friction="0.4 0.005 0.0001" priority="2" rgba="0.35 0.25 0.15 1"/>
-    <geom name="obstacle_r1_c8" type="box" size="0.5 0.5 0.5" pos="8.500 8.500 0.500" rgba="0.35 0.25 0.15 1"/>
+    <geom name="tile_r1_c3_o" type="box" size="0.5 0.5 0.05" pos="3.500 8.500 -0.05" friction="1.0 0.005 0.0001" priority="2" rgba="0.20 0.20 0.20 1"/>
+    <geom name="obstacle_r1_c3" type="box" size="0.5 0.5 0.5" pos="3.500 8.500 0.500" rgba="0.20 0.20 0.20 1"/>
+    <geom name="tile_r1_c4_o" type="box" size="0.5 0.5 0.05" pos="4.500 8.500 -0.05" friction="1.0 0.005 0.0001" priority="2" rgba="0.20 0.20 0.20 1"/>
+    <geom name="obstacle_r1_c4" type="box" size="0.5 0.5 0.5" pos="4.500 8.500 0.500" rgba="0.20 0.20 0.20 1"/>
+    <geom name="tile_r1_c5_o" type="box" size="0.5 0.5 0.05" pos="5.500 8.500 -0.05" friction="1.0 0.005 0.0001" priority="2" rgba="0.20 0.20 0.20 1"/>
+    <geom name="obstacle_r1_c5" type="box" size="0.5 0.5 0.5" pos="5.500 8.500 0.500" rgba="0.20 0.20 0.20 1"/>
+    <geom name="tile_r1_c6_o" type="box" size="0.5 0.5 0.05" pos="6.500 8.500 -0.05" friction="1.0 0.005 0.0001" priority="2" rgba="0.20 0.20 0.20 1"/>
+    <geom name="obstacle_r1_c6" type="box" size="0.5 0.5 0.5" pos="6.500 8.500 0.500" rgba="0.20 0.20 0.20 1"/>
+    <geom name="tile_r1_c7_o" type="box" size="0.5 0.5 0.05" pos="7.500 8.500 -0.05" friction="1.0 0.005 0.0001" priority="2" rgba="0.20 0.20 0.20 1"/>
+    <geom name="obstacle_r1_c7" type="box" size="0.5 0.5 0.5" pos="7.500 8.500 0.500" rgba="0.20 0.20 0.20 1"/>
+    <geom name="tile_r1_c8_o" type="box" size="0.5 0.5 0.05" pos="8.500 8.500 -0.05" friction="1.0 0.005 0.0001" priority="2" rgba="0.20 0.20 0.20 1"/>
+    <geom name="obstacle_r1_c8" type="box" size="0.5 0.5 0.5" pos="8.500 8.500 0.500" rgba="0.20 0.20 0.20 1"/>
     <geom name="tile_r1_c9_." type="box" size="0.5 0.5 0.05" pos="9.500 8.500 -0.05" friction="1.0 0.005 0.0001" priority="2" rgba="0.45 0.40 0.35 1"/>
     <geom name="tile_r1_c10_." type="box" size="0.5 0.5 0.05" pos="10.500 8.500 -0.05" friction="1.0 0.005 0.0001" priority="2" rgba="0.45 0.40 0.35 1"/>
     <geom name="tile_r1_c11_." type="box" size="0.5 0.5 0.05" pos="11.500 8.500 -0.05" friction="1.0 0.005 0.0001" priority="2" rgba="0.45 0.40 0.35 1"/>
@@ -97,10 +97,10 @@
     <geom name="tile_r5_c4_i" type="box" size="0.5 0.5 0.05" pos="4.500 4.500 -0.05" friction="0.15 0.005 0.0001" priority="2" rgba="0.75 0.90 1.00 1"/>
     <geom name="tile_r5_c5_i" type="box" size="0.5 0.5 0.05" pos="5.500 4.500 -0.05" friction="0.15 0.005 0.0001" priority="2" rgba="0.75 0.90 1.00 1"/>
     <geom name="tile_r5_c6_i" type="box" size="0.5 0.5 0.05" pos="6.500 4.500 -0.05" friction="0.15 0.005 0.0001" priority="2" rgba="0.75 0.90 1.00 1"/>
-    <geom name="tile_r5_c7_o" type="box" size="0.5 0.5 0.05" pos="7.500 4.500 -0.05" friction="0.4 0.005 0.0001" priority="2" rgba="0.35 0.25 0.15 1"/>
-    <geom name="obstacle_r5_c7" type="box" size="0.5 0.5 0.5" pos="7.500 4.500 0.500" rgba="0.35 0.25 0.15 1"/>
-    <geom name="tile_r5_c8_o" type="box" size="0.5 0.5 0.05" pos="8.500 4.500 -0.05" friction="0.4 0.005 0.0001" priority="2" rgba="0.35 0.25 0.15 1"/>
-    <geom name="obstacle_r5_c8" type="box" size="0.5 0.5 0.5" pos="8.500 4.500 0.500" rgba="0.35 0.25 0.15 1"/>
+    <geom name="tile_r5_c7_o" type="box" size="0.5 0.5 0.05" pos="7.500 4.500 -0.05" friction="1.0 0.005 0.0001" priority="2" rgba="0.20 0.20 0.20 1"/>
+    <geom name="obstacle_r5_c7" type="box" size="0.5 0.5 0.5" pos="7.500 4.500 0.500" rgba="0.20 0.20 0.20 1"/>
+    <geom name="tile_r5_c8_o" type="box" size="0.5 0.5 0.05" pos="8.500 4.500 -0.05" friction="1.0 0.005 0.0001" priority="2" rgba="0.20 0.20 0.20 1"/>
+    <geom name="obstacle_r5_c8" type="box" size="0.5 0.5 0.5" pos="8.500 4.500 0.500" rgba="0.20 0.20 0.20 1"/>
     <geom name="tile_r5_c9_i" type="box" size="0.5 0.5 0.05" pos="9.500 4.500 -0.05" friction="0.15 0.005 0.0001" priority="2" rgba="0.75 0.90 1.00 1"/>
     <geom name="tile_r5_c10_i" type="box" size="0.5 0.5 0.05" pos="10.500 4.500 -0.05" friction="0.15 0.005 0.0001" priority="2" rgba="0.75 0.90 1.00 1"/>
     <geom name="tile_r5_c11_i" type="box" size="0.5 0.5 0.05" pos="11.500 4.500 -0.05" friction="0.15 0.005 0.0001" priority="2" rgba="0.75 0.90 1.00 1"/>
@@ -150,8 +150,8 @@
     <geom name="tile_r8_c13_." type="box" size="0.5 0.5 0.05" pos="13.500 1.500 -0.05" friction="1.0 0.005 0.0001" priority="2" rgba="0.45 0.40 0.35 1"/>
     <geom name="tile_r9_c0_S" type="box" size="0.5 0.5 0.05" pos="0.500 0.500 -0.05" friction="1.0 0.005 0.0001" priority="2" rgba="0.45 0.40 0.35 1"/>
     <geom name="tile_r9_c1_." type="box" size="0.5 0.5 0.05" pos="1.500 0.500 -0.05" friction="1.0 0.005 0.0001" priority="2" rgba="0.45 0.40 0.35 1"/>
-    <geom name="tile_r9_c2_o" type="box" size="0.5 0.5 0.05" pos="2.500 0.500 -0.05" friction="0.4 0.005 0.0001" priority="2" rgba="0.35 0.25 0.15 1"/>
-    <geom name="obstacle_r9_c2" type="box" size="0.5 0.5 0.5" pos="2.500 0.500 0.500" rgba="0.35 0.25 0.15 1"/>
+    <geom name="tile_r9_c2_o" type="box" size="0.5 0.5 0.05" pos="2.500 0.500 -0.05" friction="1.0 0.005 0.0001" priority="2" rgba="0.20 0.20 0.20 1"/>
+    <geom name="obstacle_r9_c2" type="box" size="0.5 0.5 0.5" pos="2.500 0.500 0.500" rgba="0.20 0.20 0.20 1"/>
     <geom name="tile_r9_c3_." type="box" size="0.5 0.5 0.05" pos="3.500 0.500 -0.05" friction="1.0 0.005 0.0001" priority="2" rgba="0.45 0.40 0.35 1"/>
     <geom name="tile_r9_c4_i" type="box" size="0.5 0.5 0.05" pos="4.500 0.500 -0.05" friction="0.15 0.005 0.0001" priority="2" rgba="0.75 0.90 1.00 1"/>
     <geom name="tile_r9_c5_i" type="box" size="0.5 0.5 0.05" pos="5.500 0.500 -0.05" friction="0.15 0.005 0.0001" priority="2" rgba="0.75 0.90 1.00 1"/>

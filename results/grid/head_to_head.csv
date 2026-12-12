@@ -1,0 +1,7 @@
+slip_scale,versus,maps,better,tie,worse
+1.0,A* shortest (walk),35,33,2,0
+1.0,A* terrain (fast),35,32,3,0
+1.0,A* terrain (walk),35,27,8,0
+1.5,A* shortest (walk),35,34,1,0
+1.5,A* terrain (fast),35,35,0,0
+1.5,A* terrain (walk),35,28,4,3

@@ -2,7 +2,7 @@
 A* baseline planner for the Go1 friction maps.
 
 Loads maps the same way as the MDP planner (Planner/MDP_Planner.py) and plans on the same
-4-connected grid, so the two can be compared tile for tile.
+4-connected grid, so the two can be compared tile for tile. Obstacle tiles ("o") are blocked.
 
 Two cost modes:
   terrain   cost of a step = -mdp.reward(terrain, speed): time to cross the tile plus the
@@ -10,7 +10,8 @@ Two cost modes:
             but assumes every step succeeds (no slipping, no falling).
   shortest  cost of a step = time to cross the tile; terrain is ignored.
 
-A* moves at one fixed speed for the whole path (default "walk").
+A* moves at one fixed speed for the whole path (default "walk"). When the robot slips off the
+planned path, AStarAgent plans again from wherever it ended up.
 
 Heuristic: Manhattan distance x (TILE / speed). Every step costs at least that much, so the
 heuristic never overestimates and the path found is the cheapest one.
@@ -36,7 +37,7 @@ import scripts.make_world as mw
 
 Cell = tuple[int, int]
 MODES = ("terrain", "shortest")
-TERRAIN_NAMES = {mdp.norm: "normal", mdp.M: "mud", mdp.I: "ice"}
+TERRAIN_NAMES = mdp.TERRAIN_NAMES
 
 
 @dataclass
@@ -69,12 +70,14 @@ def heuristic(cell: Cell, goal: Cell, s: str) -> float:
     return (abs(cell[0] - goal[0]) + abs(cell[1] - goal[1])) * mw.TILE / mdp.speed[s]
 
 
-def neighbors(cell: Cell, rows: int, cols: int):
-    """Yield (direction, neighbor) for the 4-connected moves that stay on the map."""
+def neighbors(cell: Cell, terrain: np.ndarray):
+    """Yield (direction, neighbor) for the 4-connected moves that stay on the map and
+    don't run into an obstacle."""
+    rows, cols = terrain.shape
     r, c = cell
     for d, (dr, dc) in mdp.direction.items():
         nr, nc = r + dr, c + dc
-        if 0 <= nr < rows and 0 <= nc < cols:
+        if 0 <= nr < rows and 0 <= nc < cols and terrain[nr, nc] != mdp.OBS:
             yield d, (nr, nc)
 
 
@@ -89,7 +92,6 @@ def astar(terrain: np.ndarray, start: Cell, goal: Cell, speed: str = "walk",
         raise ValueError(f"unknown mode {mode!r}; expected one of {MODES}")
 
     t0 = time.perf_counter()
-    rows, cols = terrain.shape
     start, goal = (int(start[0]), int(start[1])), (int(goal[0]), int(goal[1]))
     h = (lambda cell: heuristic(cell, goal, speed)) if use_heuristic else (lambda cell: 0.0)
 
@@ -115,7 +117,7 @@ def astar(terrain: np.ndarray, start: Cell, goal: Cell, speed: str = "walk",
             return AStarResult(path, g[goal], expanded, time.perf_counter() - t0, speed, mode)
 
         cost = step_cost(int(terrain[cell]), speed, mode)
-        for _, nxt in neighbors(cell, rows, cols):
+        for _, nxt in neighbors(cell, terrain):
             if nxt in closed:
                 continue
             new_g = g[cell] + cost
@@ -164,15 +166,47 @@ def terrain_counts(path: list[Cell], terrain: np.ndarray) -> dict[str, int]:
     return counts
 
 
+class AStarAgent:
+    """Follows an A* path; if the robot ends up off the path (it slipped), plans again from
+    where it is. act(cell) -> (direction, speed), the same interface as mdp.MDPAgent."""
+
+    def __init__(self, terrain: np.ndarray, start: Cell, goal: Cell, speed: str = "walk",
+                 mode: str = "terrain", name: str | None = None) -> None:
+        self.terrain, self.goal, self.speed, self.mode = terrain, tuple(goal), speed, mode
+        self.name = name or f"A* {mode} ({speed})"
+        self.start = tuple(int(v) for v in start)
+        self._cache: dict[Cell, AStarResult] = {}  # plans from each start cell (deterministic)
+        first = self._plan(self.start)
+        self.plan_time = first.plan_time  # time of the initial plan
+        self.reset()
+
+    def _plan(self, cell: Cell) -> AStarResult:
+        if cell not in self._cache:
+            self._cache[cell] = astar(self.terrain, cell, self.goal, self.speed, self.mode)
+        return self._cache[cell]
+
+    def reset(self) -> None:
+        self.path = self._plan(self.start).path
+        self.replans = 0
+
+    def act(self, cell: Cell) -> tuple[str, str]:
+        cell = (int(cell[0]), int(cell[1]))
+        if cell not in self.path[:-1]:
+            self.path = self._plan(cell).path  # slipped off the path: replan from here
+            self.replans += 1
+        i = self.path.index(cell)
+        return path_to_actions(self.path[i:i + 2], self.speed)[0]
+
+
 def plot_paths(terrain: np.ndarray, start: Cell, goal: Cell, results: list[AStarResult],
                title: str = "A* paths"):
     """Draw the terrain grid with each result's path on top."""
     import matplotlib.pyplot as plt
     from matplotlib.colors import ListedColormap
 
-    cmap = ListedColormap(["#736659", "#59402a", "#bfe6ff"])  # normal, mud, ice
+    cmap = ListedColormap(mdp.TERRAIN_COLORS)
     fig, ax = plt.subplots(figsize=(1 + 0.6 * terrain.shape[1], 1 + 0.6 * terrain.shape[0]))
-    ax.imshow(terrain, cmap=cmap, vmin=0, vmax=2)
+    ax.imshow(terrain, cmap=cmap, vmin=0, vmax=3)
     for res, color in zip(results, ["#e8a33d", "#d94f70", "#4fa3d9"]):
         if res.found:
             rs, cs = zip(*res.path)

@@ -8,8 +8,10 @@ Generates friction-map worlds for the Go1
     python scripts/make_world.py --list     # show the available names
 
 Row 0 of a layout is the TOP (far +y). Each character = one TILE x TILE floor tile.
-  .  normal ground     i  ice     o  obstacle (1 m cube)
+  .  normal ground     m  mud      i  ice     o  obstacle (1 m cube on normal ground)
   S  start (normal)    G  goal (normal)
+
+Random maps for the planner comparison come from scripts/random_maps.py.
 """
 
 import argparse
@@ -26,16 +28,18 @@ FRICTION = {        # sliding friction coefficient per tile type
     ".": 1.0,
     "S": 1.0,
     "G": 1.0,
-    "o": 0.4,
+    "m": 0.4,
     "i": 0.15,
+    "o": 1.0,       # floor under an obstacle; the robot can't reach it anyway
 }
 
 COLOR = {
     ".": "0.45 0.40 0.35 1",
     "S": "0.45 0.40 0.35 1",
     "G": "0.45 0.40 0.35 1",
-    "o": "0.35 0.25 0.15 1",
+    "m": "0.35 0.25 0.15 1",
     "i": "0.75 0.90 1.00 1",
+    "o": "0.20 0.20 0.20 1",
 }
 
 # name -> layout. Each name becomes models/go1/worlds/<name>.world.xml
@@ -179,6 +183,15 @@ def build_xml(name: str, layout: list[str]) -> tuple[str, tuple, tuple]:
 </mujoco>
 """
     return xml, (W, H, rows * cols), (start, goal)
+
+
+def write_world(name: str, layout: list[str]) -> Path:
+    """Build a layout and write it to models/go1/worlds/<name>.world.xml."""
+    xml, _, _ = build_xml(name, layout)
+    WORLD_DIR.mkdir(parents=True, exist_ok=True)
+    out = WORLD_DIR / f"{name}.world.xml"
+    out.write_text(xml)
+    return out
 
 
 def main(argv: list[str] | None = None) -> None:
