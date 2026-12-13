@@ -36,9 +36,6 @@ go1_ws/
 │   ├── follow.py
 │   ├── mdp.py
 ├── pyproject.toml
-├── research
-│   ├── Mit_cheetah_MPC.pdf
-│   └── MPC on MiT Cheetah_notes.pdf
 ├── scripts
 │   ├── launch_world.py
 │   └── make_world.py
