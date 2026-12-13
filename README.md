@@ -60,22 +60,31 @@ cd go1_ws/
 python scripts/make_world.py
 python scripts/random_maps.py --n 5 --write
 
-# planners on a map (prints, --plot shows a figure)
-python -m Planner.MDP_Planner maze --plot
-python -m Planner.AStar_Planner maze --plot
+# planners on a map
+python -m path_planner.mdp maze --plot
+python -m path_planner.astar maze --plot
+
+# watch a planner drive the robot in MuJoCo
+python scripts/run_planner_sim.py --world split --planner mdp
+python scripts/run_planner_sim.py --random 2 --planner astar-shortest
+#   planners: mdp | astar | astar-fast | astar-shortest
+
+# full comparisons (write results/)
+python -m path_planner.evaluate --maps 30 --episodes 300
+python scripts/run_planner_sim.py --eval --random-maps 5 --seeds 3
 ```
 
 To launch go1 in test.world.xml **(default)**
 ```sh
 cd go1_ws
 python scripts/launch_world.py
-
 ```
+
 To launch go1 in other world file
-
 ```sh
-python scripts/launch_world.py --world models/go1/worlds/path.world.xml
+python scripts/launch_world.py --world models/go1/worlds/<other world file>
 ```
+
 To launch go1 with velocity (m/s)
 ```sh
 python scripts/launch_world.py --world models/go1/worlds/path.world.xml --command 0.5
