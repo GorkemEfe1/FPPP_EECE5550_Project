@@ -14,7 +14,6 @@ pytest -q
 go1_ws/
 ├── controller_mpc
 │   ├── controller.py
-│   ├── __init__.py
 │   ├── model.py
 │   ├── mpc.py
 │   └── sim.py
