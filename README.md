@@ -69,7 +69,7 @@ python scripts/run_planner_sim.py --world split --planner mdp
 python scripts/run_planner_sim.py --random 2 --planner astar-shortest
 #   planners: mdp | astar | astar-fast | astar-shortest
 
-# full comparisons (write results/)
+# full comparisons
 python -m path_planner.evaluate --maps 30 --episodes 300
 python scripts/run_planner_sim.py --eval --random-maps 5 --seeds 3
 ```
