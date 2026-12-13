@@ -124,7 +124,7 @@ class MPCController:
         yaw = np.arctan2(2*(w*z + x*y), 1 - 2*(y*y + z*z))
         # rot of body frame relative to world frame
         rot = data.xmat[self.ids.trunk].reshape(3, 3)
-        # MPC uses world-frame as MuJoCo gives angular velocity in body-frame
+        # MPC uses world-frame but MuJoCo gives angular velocity in body-frame
         omega_world = rot @ data.qvel[3:6]  
         # trunk velocity close to the CoM's in world frame
         com_vel = data.qvel[0:3]  
