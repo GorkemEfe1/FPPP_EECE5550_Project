@@ -2,8 +2,7 @@ mr_proj/
 __pycache__/
 mujoco_menagarie/
 go1_torque/
-mujoco_menagerie/
 MUJOCO_LOG.TXT
-whatsapp.desktop
 .idea/
-__init__.py
+results/
+*.egg-info/
