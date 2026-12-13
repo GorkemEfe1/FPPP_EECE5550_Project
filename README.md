@@ -38,6 +38,8 @@ go1_ws/
 ├── scripts
 │   ├── launch_world.py
 │   └── make_world.py
+│   ├── random_maps.py
+│   └── run_planner_sim.py
 └── tests
     ├── test_astar.py
     ├── test_evaluate.py
