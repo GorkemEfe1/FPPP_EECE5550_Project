@@ -7,14 +7,14 @@ import matplotlib.pyplot as plt
 # creates the map array and defines the individual variables
 def load_map(layout):
     map_array = np.array([list(row) for row in layout])
-    mud = (map_array == "m").astype(int)
+    obs = (map_array == "o").astype(int)
     start = tuple(np.argwhere(map_array == "S")[0])
     goal = tuple(np.argwhere(map_array == "G")[0])
     ice = (map_array == "i").astype(int)
     ground = np.isin(map_array, [".", "S", "G"]).astype(int)
 
     #build terrain
-    terrain = norm*ground + M*mud + I*ice
+    terrain = norm*ground + O*obs + I*ice
 
     #define rows and cols
     rows, cols = map_array.shape
@@ -22,7 +22,7 @@ def load_map(layout):
     return terrain, start, goal, rows, cols
 
 # map code
-norm, M, I = 0, 1, 2
+norm, O, I = 0, 1, 2
 
 
 def coord_grid(row, col, rows):
@@ -35,10 +35,6 @@ def robot_pos(x, y, rows):
     row = rows -1 - int(np.floor(y//mw.TILE))
     return row,col
 
-#check
-terrain, start, goal, rows, cols = load_map(mw.WORLDS["path"])
-#print(terrain)
-#print(start, goal)
 
 #MDP
 
@@ -65,19 +61,18 @@ for d in direction:
 print(actions)
 
 # takes the current cell and direction and outputs the next cell
-def next_cell(row, col, d, rows, cols):
+def next_cell(row, col, d, rows, cols, terrain):
     dr, dc = direction[d]
     nr = min(max(row + dr, 0), rows - 1)
     nc = min(max(col + dc, 0), cols - 1)
+    if terrain[nr,nc] == O:
+        return (row, col)
     return nr, nc
 
 # sets uncertainty values based on terrain and speed
 uncertainty = { norm:{"slow":{"intended": .98, "drift left": .01, "drift right": .01, "fall": 0},
 "walk": {"intended": .98, "drift left": .01, "drift right": .01,  "fall": 0},
 "fast": {"intended": .96, "drift left": .02, "drift right": .02,"fall": 0}, },
-M:{"slow":{"intended": .9, "drift left": .05, "drift right": .05, "fall": 0},
-"walk": {"intended": .85, "drift left": .07, "drift right": .07, "fall": .01},
-"fast": {"intended": .8, "drift left": .09, "drift right": .09, "fall": .02}, },
 I:{"slow":{"intended": .78, "drift left": .1, "drift right": .1, "fall": .02},
 "walk": {"intended": .7, "drift left": .12, "drift right": .12, "fall": .06},
 "fast": {"intended": .55, "drift left": .17, "drift right": .17, "fall": .11},}
@@ -95,8 +90,6 @@ def reward( t, s):
     rw = -mw.TILE / speed[s]
     if t == norm:
         rw = rw
-    elif t == M:
-        rw = rw - 2
     elif t == I:
         rw = rw - 5
     return rw
@@ -109,9 +102,9 @@ def transition(cell, action, terrain, goal, rows, cols):
     u = uncertainty[t][s]
     rw = reward(t, s)
     left_d, right_d = drift[d]
-    nr, nc = next_cell(row, col, d, rows, cols)
-    nrl, ncl = next_cell(row, col, left_d, rows, cols)
-    nrr, ncr = next_cell(row, col, right_d, rows, cols)
+    nr, nc = next_cell(row, col, d, rows, cols, terrain)
+    nrl, ncl = next_cell(row, col, left_d, rows, cols, terrain)
+    nrr, ncr = next_cell(row, col, right_d, rows, cols, terrain)
 
     if (nr,nc) == goal:
         rint = rw + Goal_Reward
@@ -148,7 +141,7 @@ def value_iteration(terrain, goal, rows, cols, discount = .99, stop_t = .001):
         change = 0
         for row in range(rows):
             for col in range(cols):
-                if is_terminal((row, col), goal) == True:
+                if is_terminal((row, col), goal) or terrain[row, col] == O:
                     continue
                 else:
                     values = []
@@ -175,7 +168,7 @@ def policy_extraction(V, terrain, goal, rows, cols, discount = .99):
     policy = {}
     for row in range(rows):
         for col in range(cols):
-            if is_terminal((row, col), goal) == True:
+            if is_terminal((row, col), goal) or terrain[row, col] == O:
                 continue
             values = []
             for action in actions:
@@ -193,3 +186,14 @@ def policy_extraction(V, terrain, goal, rows, cols, discount = .99):
     return policy
 
 
+
+
+
+#check
+for name, layout in mw.WORLDS.items():
+    if not name.startswith("random"):
+        continue
+    terrain, start, goal, rows, cols = load_map(layout)
+    V, sweeps = value_iteration(terrain, goal, rows, cols)
+    policy = policy_extraction(V, terrain, goal, rows, cols)
+    print(sweeps, V[start], len(policy), policy[start])
