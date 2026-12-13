@@ -6,3 +6,4 @@ mujoco_menagerie/
 MUJOCO_LOG.TXT
 whatsapp.desktop
 .idea/
+__init__.py
