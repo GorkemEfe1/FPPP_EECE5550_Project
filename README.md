@@ -29,8 +29,12 @@ go1_ws/
 │       ├── go1.xml
 │       ├── LICENSE
 │       └── worlds
-│           ├── path.world.xml
 │           └── test.world.xml
+├── path_planner
+│   ├── astar.py
+│   ├── evaluate.py
+│   ├── follow.py
+│   ├── mdp.py
 ├── pyproject.toml
 ├── research
 │   ├── Mit_cheetah_MPC.pdf
@@ -39,8 +43,13 @@ go1_ws/
 │   ├── launch_world.py
 │   └── make_world.py
 └── tests
+    ├── test_astar.py
+    ├── test_evaluate.py
+    ├── test_follow.py
     ├── test_mpc.py
+    ├── test_random_maps.py
     └── test_sim.py
+
 ```
 
 
@@ -49,21 +58,12 @@ go1_ws/
 source <path to u virtual env>/bin/activate
 cd go1_ws/
 python scripts/make_world.py
+python scripts/random_maps.py --n 5 --write
+
+# planners on a map (prints, --plot shows a figure)
+python -m Planner.MDP_Planner maze --plot
+python -m Planner.AStar_Planner maze --plot
 ```
-### To make map changes,
-
-Edit LAYOUT (or FRICTION, TILE) in the script.
-Run python make_world.py.
-Hit Reload in the viewer. It rereads the XML from disk, so you don't need to restart the viewer.
-
-3 different terrains
-normal
-mud
-ice
-
-ice has the lowest mud is a bit better normal is normal.
-
-We have an editable map, by changing the text symbols in LAYOUT, we can create any rectangle map configuration.
 
 To launch go1 in test.world.xml **(default)**
 ```sh
