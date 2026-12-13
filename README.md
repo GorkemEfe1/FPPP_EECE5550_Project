@@ -82,12 +82,12 @@ python scripts/launch_world.py
 
 To launch go1 in other world file
 ```sh
-python scripts/launch_world.py --world models/go1/worlds/<other world file>
+python scripts/launch_world.py --world models/go1/worlds/<world file>
 ```
 
 To launch go1 with velocity (m/s)
 ```sh
-python scripts/launch_world.py --world models/go1/worlds/path.world.xml --command 0.5
+python scripts/launch_world.py --world models/go1/worlds/<world file> --command 0.5
 ```
 
 ### References
