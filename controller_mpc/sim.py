@@ -31,7 +31,7 @@ class EpisodeConfig:
     min_height: float = 0.15  # m; trunk lower than this = fall
     min_upright: float = 0.5  # cos(tilt); below this (~60 deg) = fall
     slip_speed: float = 0.1  # m/s; contact point sliding faster than this = slipping
-    slip_min_ms: int = 20  # steps; a slip must last this long to count as an event
+    slip_min_steps: int = 20  # steps; a slip must last this long to count as an event
 
 
 @dataclass
@@ -130,7 +130,7 @@ def run_episode(model: mujoco.MjModel, controller: Controller, seed: int,
         for leg in range(4):
             if slipping[leg]:
                 slip_run[leg] += 1
-                if slip_run[leg] == cfg.slip_min_ms:
+                if slip_run[leg] == cfg.slip_min_steps:
                     slip_events += 1
                 slip_distance += speeds[leg] * dt
             else:
