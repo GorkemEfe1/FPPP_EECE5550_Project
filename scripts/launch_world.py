@@ -76,7 +76,7 @@ def main(argv: list[str] | None = None) -> None:
                 with viewer.lock():
                     viewer.cam.lookat[:] = data.qpos[:3]
             viewer.sync()
-            time.sleep(max(0.0, 10 * dt - (time.perf_counter() - t0)))
+            time.sleep(max(0.0, 10*dt-(time.perf_counter()-t0)))
 
 
 if __name__ == "__main__":
