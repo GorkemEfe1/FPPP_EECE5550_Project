@@ -9,8 +9,7 @@ control tick (10 ms) the follower:
   3. walks toward the centre of the neighbouring cell in that direction at the planner's speed,
      with a lateral correction that keeps the robot on the line through the cell centres.
 
-The body heading is held at 0 (facing +x); the controller trots in any direction
-(the paper's MPC tracks lateral velocity as well as forward).
+The robot turns to face the planned direction and walks forward along it.
 
 An episode ends when the robot reaches the goal cell, falls (trunk too low or tilted), or
 times out.
@@ -36,7 +35,7 @@ class FollowConfig:
     control_dt: float = 0.01  # s between command updates
     lateral_gain: float = 1.5  # 1/s, pulls the robot back onto the lane
     max_lateral: float = 0.25  # m/s cap on the lateral correction
-    yaw_gain: float = 2.0  # 1/s, holds heading at 0
+    yaw_gain: float = 2.0  # 1/s, turns the heading toward the planned direction
     max_yaw_rate: float = 1.0  # rad/s
     accel: float = 1.0  # m/s^2, command rate limit (smooths direction changes)
     timeout_factor: float = 4.0  # timeout = factor x (path length / speed) + 10 s
@@ -112,8 +111,7 @@ def run_in_sim(world: str | Path, layout: list[str], agent, cfg: FollowConfig | 
     data = mujoco.MjData(model)
     ctrl = MPCController(model, mu_at=tile_friction_lookup(model, default=0.6))
     ids = robot_ids(model)
-    _reset_at_start(model, data, ctrl, np.random.default_rng(seed),
-                    cfg.reset_noise if seed else 0.0)
+    _reset_at_start(model, data, ctrl, np.random.default_rng(seed), cfg.reset_noise if seed else 0.0)
     agent.reset()
 
     dt = model.opt.timestep
@@ -149,13 +147,13 @@ def run_in_sim(world: str | Path, layout: list[str], agent, cfg: FollowConfig | 
             wall0 = time.perf_counter() if handle is not None else 0.0
             pos = data.qpos[:2].copy()
             now = mdp.robot_pos(*pos, rows)
-            now = (min(max(now[0], 0), rows - 1), min(max(now[1], 0), cols - 1))
-            if now != cell and terrain[now] != mdp.OBS:
+            now = (min(max(now[0], 0), rows-1), min(max(now[1], 0), cols-1))
+            if now!= cell and terrain[now]!= mdp.OBS:
                 expected = mdp.next_cell(*cell, action[0], rows, cols, terrain)
                 res.off_plan_moves += now != expected
                 cell = now
                 res.cells.append(cell)
-                if cell != goal:
+                if cell!= goal:
                     action = agent.act(cell)
             if cell == goal or np.hypot(pos[0] - gx, pos[1] - gy) < cfg.goal_tolerance:
                 res.outcome = "goal"
@@ -167,7 +165,12 @@ def run_in_sim(world: str | Path, layout: list[str], agent, cfg: FollowConfig | 
             n = np.linalg.norm(dv)
             v_cmd = v_cmd + (dv if n <= step else dv*step/n)
             yaw = float(ctrl._state(data)[2])
-            yaw_rate = float(np.clip(-cfg.yaw_gain*yaw, -cfg.max_yaw_rate, cfg.max_yaw_rate))
+            # row decreasing is world +y
+            dr, dc = mdp.direction[action[0]]
+            # wrap to [-pi, pi] 
+            yaw_des = np.arctan2(-dr, dc) 
+            err = np.arctan2(np.sin(yaw_des - yaw), np.cos(yaw_des - yaw))  
+            yaw_rate = float(np.clip(cfg.yaw_gain*err, -cfg.max_yaw_rate, cfg.max_yaw_rate))
             v_body = (rot_z(yaw).T @ np.array([v_cmd[0], v_cmd[1], 0.0]))[:2]
 
             for _ in range(sub):
