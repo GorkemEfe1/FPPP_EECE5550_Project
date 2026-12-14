@@ -25,12 +25,12 @@ import sys
 import time
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from pathlib import Path
-import numpy as np  # noqa: E402
-import path_planner.mdp as mdp  # noqa: E402
-import scripts.make_world as mw  # noqa: E402
-from path_planner.evaluate import COLORS, HANDMADE, PLANNERS, _style  # noqa: E402
-from path_planner.follow import run_in_sim  # noqa: E402
-from scripts.random_maps import random_layout  # noqa: E402
+import numpy as np 
+import path_planner.mdp as mdp  
+import scripts.make_world as mw  
+from path_planner.evaluate import COLORS, HANDMADE, PLANNERS, _style 
+from path_planner.follow import run_in_sim 
+from scripts.random_maps import random_layout 
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))  # so `python scripts/run_planner_sim.py` finds the packages
