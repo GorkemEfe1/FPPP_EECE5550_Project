@@ -8,6 +8,7 @@ Input u (12): ground reaction force on each foot (world frame), 4 x (fx, fy, fz)
 QP solved every MPC step:
 
     min  sum_k ||x_k+1 - x_ref,k+1||_Q^2 + alpha ||u_k||^2
+
     s.t. 0 <= fz <= f_max   (for stance feet),   
          u = 0              (for swing feet),
          |fx|, |fy| <= mu fz 
@@ -140,7 +141,7 @@ class ConvexMPC:
 
     def build_qp(self, x0: FloatArray, x_ref: FloatArray, r_com: FloatArray,
                  contacts: NDArray[np.bool_]) -> tuple[FloatArray, FloatArray, FloatArray, FloatArray]:
-        """Return (P, q, lower, upper) of the condensed QP."""
+        """Return (H, g, c_lower, c_high) of the condensed QP."""
         cfg = self.cfg
         # horizon length
         k = cfg.horizon
@@ -151,7 +152,7 @@ class ConvexMPC:
             A_d, B_d = discretize(A_c, B_c, cfg.dt)
             a_mats.append(A_d)
             b_mats.append(B_d)
-        # Condensed dynamics: X = Aqp x0 + Bqp U
+        # Condensed dynamics: X = A_qp x0 + B_qp U
         A_qp = np.zeros((NX*k, NX))
         B_qp = np.zeros((NX*k, self.nu))
         state_transition = np.eye(NX)
