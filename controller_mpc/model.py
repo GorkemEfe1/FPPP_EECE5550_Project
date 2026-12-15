@@ -25,7 +25,7 @@ def scene_path(robot: str = "go1") -> Path:
 
 @dataclass
 class SimConfig:
-    timestep: float = 0.001  # s for mujo simulation
+    timestep: float = 0.001  # s for mujoco simulation
     friction: float = 0.6  # floor friction default
     impratio: float = 1.0  # MuJoCo contact setting the controller was tuned with
 
