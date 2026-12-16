@@ -224,12 +224,13 @@ class MPCController:
             dofs = self.ids.leg_dofs[leg]
             mujoco.mj_jacSite(self.model, data, self._jac, None, int(self.ids.foot_sites[leg]))
             j_leg = self._jac[:, dofs]
-
+            # stance leg control
             if stance[leg]:
                 # tau = -J'(f + damping) + bias
-                v_foot = self._jac@data.qvel
-                tau[3*leg : 3*leg + 3] = (-j_leg.T @ (self.u0[leg]+cfg.stance_kd_foot*v_foot) + data.qfrc_bias[dofs])
-
+                v_foot = self._jac @ data.qvel
+                tau[3*leg : 3*leg+3] = (-j_leg.T @ (self.u0[leg]+cfg.stance_kd_foot*v_foot) + data.qfrc_bias[dofs])
+            
+            # swing leg control
             else:
                 if self._was_stance[leg]:
                     self._liftoff[leg] = data.site_xpos[self.ids.foot_sites[leg]].copy()

@@ -1,7 +1,7 @@
 """ Convex MPC with single-rigid-body dynamics assumptions
 
-State x (13): roll, pitch, yaw, position (3), angular velocity (3, world),
-              linear velocity (3, world), gravity (constant -9.81).
+State x (13): roll, pitch, yaw, position (3), angular velocity (3, world frame),
+              linear velocity (3, world frame), gravity (constant -9.81).
 
 Input u (12): ground reaction force on each foot (world frame), 4 x (fx, fy, fz).
 
@@ -108,7 +108,7 @@ class ConvexMPC:
         self._H_pattern = (self._H_rows.astype(np.int32), indptr.astype(np.int32))
         self._solver: osqp.OSQP | None = None
         self.last_status = ""
-        self.U = np.zeros((k, 4, 3))
+        self.U = np.zeros((k, 4, 3)) # all control inputs for the horizon
         self.set_mu(np.full((k, 4), self.cfg.mu))
 
 
