@@ -5,19 +5,17 @@ Run the planners on the Go1 in MuJoCo (convex MPC trot underneath).
 
 Watch one run in the viewer:
     python scripts/run_planner_sim.py --world path --planner mdp
-    python scripts/run_planner_sim.py --world maze --planner astar
-    python scripts/run_planner_sim.py --random 3 --planner astar-shortest     # random map, seed 3
+    python scripts/run_planner_sim.py --world maze --planner astar-walk
+    python scripts/run_planner_sim.py --random 3 --planner astar-fast         # random map, seed 3
 
 Headless comparison of all planners (runs in parallel, writes results/sim/):
     python scripts/run_planner_sim.py --eval                       # 5 hand-made + 5 random maps
     python scripts/run_planner_sim.py --eval --random-maps 10 --seeds 3 --jobs 8
 
-Planners: mdp, astar (terrain costs, walk), astar-fast (terrain costs, fast),
-astar-shortest (terrain ignored, walk).
+Planners: mdp, astar-slow, astar-walk, astar-fast (shortest path at one fixed speed).
 """
 
 from __future__ import annotations
-
 import argparse
 import csv
 import json
@@ -26,20 +24,18 @@ import sys
 import time
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from pathlib import Path
+import numpy as np 
+import path_planner.mdp as mdp  
+import scripts.make_world as mw  
+from path_planner.evaluate import COLORS, HANDMADE, PLANNERS, _style 
+from path_planner.follow import run_in_sim 
+from scripts.random_maps import random_layout 
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))  # so `python scripts/run_planner_sim.py` finds the packages
 
-import numpy as np  # noqa: E402
-
-import Planner.MDP_Planner as mdp  # noqa: E402
-import scripts.make_world as mw  # noqa: E402
-from Planner.evaluate import COLORS, HANDMADE, PLANNERS, _style  # noqa: E402
-from Planner.follow import run_in_sim  # noqa: E402
-from scripts.random_maps import random_layout  # noqa: E402
-
-KEYS = {"mdp": "MDP", "astar": "A* terrain (walk)", "astar-fast": "A* terrain (fast)",
-        "astar-shortest": "A* shortest (walk)"}
+KEYS = {"mdp": "MDP", "astar-slow": "A* (slow)", "astar-walk": "A* (walk)",
+        "astar-fast": "A* (fast)"}
 
 
 def world_for(name: str, layout: list[str]) -> Path:

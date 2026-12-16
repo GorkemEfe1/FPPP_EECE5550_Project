@@ -1,7 +1,0 @@
-# Same as pyproject.toml; prefer `pip install -e ".[dev]"`.
-mujoco>=3.2
-numpy>=1.26
-scipy>=1.11
-osqp>=1.0
-matplotlib>=3.8
-pytest>=8

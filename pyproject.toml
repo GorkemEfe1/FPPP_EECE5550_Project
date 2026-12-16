@@ -20,7 +20,7 @@ dependencies = [
 dev = ["pytest>=8", "mypy>=1.8", "ruff>=0.4"]
 
 [tool.setuptools]
-packages = ["controller_mpc", "Planner", "scripts"]
+packages = ["controller_mpc", "path_planner", "scripts"]
 
 [tool.ruff]
 line-length = 100
@@ -30,7 +30,6 @@ select = ["E", "F", "I", "UP", "B"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["."]  # so tests can import Planner/ and scripts/
 
 [tool.mypy]
 python_version = "3.12"

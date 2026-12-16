@@ -4,7 +4,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 from scipy.linalg import expm
-from controller_mpc.mpc import NX, ConvexMPC, MPCConfig, continuous_ab, discretize, skew
+from controller_mpc.mpc import NX, ConvexMPC, MPCConfig, continuous_dynamics, discretize, skew
 
 
 FEET = np.array([[0.19, -0.13, -0.27], [0.19, 0.13, -0.27],
@@ -25,7 +25,7 @@ def test_skew_is_cross_product() -> None:
 
 
 def test_discretization_matches_matrix_exponential() -> None:
-    ac, bc = continuous_ab(0.4, FEET, 12.7, INERTIA)
+    ac, bc = continuous_dynamics(0.4, FEET, 12.7, INERTIA)
     dt = 0.03
     a, b = discretize(ac, bc, dt)
     # Exact ZOH via the augmented matrix exponential.
@@ -64,7 +64,7 @@ def test_swing_feet_get_zero_force_and_cone_holds() -> None:
     x0[9] = -0.5  # moving backwards, ref wants 0: needs forward traction
     f = _solve(mpc, contacts, x0)
     np.testing.assert_allclose(f[[1, 2]], 0.0, atol=1e-3)
-    all_f = mpc.last_forces.reshape(-1, 3)
+    all_f = mpc.U.reshape(-1, 3)
     mu_eff = mu / np.sqrt(2.0)  # inner pyramid
     tol = 1e-3
     assert np.all(np.abs(all_f[:, 0]) <= mu_eff * all_f[:, 2] + tol)
@@ -105,7 +105,7 @@ def test_per_foot_cone_holds_after_update() -> None:
     mu[:, 0] = 0.1  # FR on ice
     mpc.set_mu(mu)  # updates the existing solver
     _solve(mpc, contacts, x0)
-    f = mpc.last_forces  # (10, 4, 3)
+    f = mpc.U  # (10, 4, 3)
     tol = 1e-3
     for leg, m in ((0, 0.1), (3, 0.6)):
         lim = m / np.sqrt(2.0) * f[:, leg, 2] + tol

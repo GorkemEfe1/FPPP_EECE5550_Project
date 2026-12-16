@@ -1,13 +1,11 @@
 """ Tests of the grid evaluation and the A* replanning agent. """
 
 from __future__ import annotations
-
 import numpy as np
 import pytest
-
-import Planner.AStar_Planner as A
-import Planner.MDP_Planner as mdp
-from Planner.evaluate import evaluate, head_to_head, rollout, summarize
+import path_planner.astar as A
+import path_planner.mdp as mdp
+from path_planner.evaluate import evaluate, head_to_head, rollout, summarize
 
 # a world where every step goes exactly where it was told
 CERTAIN = {t: {s: {"intended": 1.0, "drift left": 0.0, "drift right": 0.0, "fall": 0.0}

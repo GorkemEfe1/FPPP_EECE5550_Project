@@ -17,11 +17,9 @@ The same seed always gives the same map.
 """
 
 from __future__ import annotations
-
 import argparse
 from collections import deque
 from dataclasses import dataclass
-
 import numpy as np
 
 try:

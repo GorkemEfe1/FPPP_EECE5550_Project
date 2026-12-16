@@ -16,12 +16,9 @@ Run from the repo root:
 """
 
 from __future__ import annotations
-
 import argparse
 import time
-
 import numpy as np
-
 import scripts.make_world as mw
 
 # terrain codes

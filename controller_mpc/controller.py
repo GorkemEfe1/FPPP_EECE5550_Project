@@ -1,7 +1,6 @@
 """ 
-Trot controller: convex MPC for stance legs, Raibert footholds + Cartesian PD for swing legs.
-The MPC is solved every mpc.dt (~33 Hz). Leg torques are recomputed every physics step (1 kHz)
-from the latest MPC forces. The controller reads the true robot state from MuJoCo.
+Trot controller: convex MPC for stance legs, Raibert footholds + PD for swing legs. 
+The controller reads the true robot state from MuJoCo.
 """
 
 from __future__ import annotations
@@ -14,36 +13,37 @@ from controller_mpc.mpc import ConvexMPC, MPCConfig, rot_z
 
 
 FloatArray = NDArray[np.float64]
-
-TROT_OFFSETS = np.array([0.0, 0.5, 0.5, 0.0])  # FR+RL and FL+RR move together, half a cycle apart
+# FR+RL and FL+RR move together, half a cycle apart
+TROT_OFFSETS = np.array([0.0, 0.5, 0.5, 0.0])  
 
 
 @dataclass
 class Gait:
     period: float = 0.30  # s per cycle
     duty: float = 0.5  # fraction of the cycle a foot is on the ground
-    offsets: FloatArray = field(default_factory=lambda: TROT_OFFSETS.copy())
+    offsets: FloatArray = field(default_factory = lambda: TROT_OFFSETS.copy())
 
     def phase(self, t: float) -> FloatArray:
-        """Per-leg phase in [0, 1); stance while phase < duty."""
-        out: FloatArray = np.mod(t / self.period + self.offsets, 1.0)
+        """Per-leg phase in [0, 1)."""
+        out: FloatArray = np.mod(t/self.period + self.offsets, 1.0)
         return out
 
     def stance(self, t: float) -> NDArray[np.bool_]:
+        """stance while phase < duty."""
         return self.phase(t) < self.duty
 
     def swing_progress(self, t: float) -> FloatArray:
         """0 at lift-off, 1 at touchdown (only meaningful for swing legs)."""
-        out: FloatArray = np.clip((self.phase(t) - self.duty) / (1.0 - self.duty), 0.0, 1.0)
+        out: FloatArray = np.clip((self.phase(t)-self.duty) / (1.0-self.duty), 0.0, 1.0)
         return out
 
     @property
     def stance_time(self) -> float:
-        return self.period * self.duty
+        return self.period*self.duty
 
     @property
     def swing_time(self) -> float:
-        return self.period * (1.0 - self.duty)
+        return self.period*(1.0 - self.duty)
 
 
 @dataclass
@@ -54,22 +54,22 @@ class ControllerConfig:
     stand_time: float = 0.3  # s with all feet down before trotting
     swing_height: float = 0.08  # m, foot lift
     raibert_k: float = 0.03  # s, foothold correction on velocity error
-    swing_kp: FloatArray = field(default_factory=lambda: np.array([500.0, 500.0, 500.0]))
-    swing_kd: FloatArray = field(default_factory=lambda: np.array([12.0, 12.0, 12.0]))
+    swing_kp: FloatArray = field(default_factory = lambda: np.array([500.0, 500.0, 500.0]))
+    swing_kd: FloatArray = field(default_factory = lambda: np.array([12.0, 12.0, 12.0]))
     stance_kd_foot: float = 10.0  # N s/m, damps stance-foot sliding
     compensate_joint_friction: bool = True  # cancel the model's joint damping/friction
-    accel_limit: float = 1.0  # m/s^2, speed command ramps up from 0 (avoids foot dragging)
+    accel_limit: float = 1.0  # m/s^2
     touchdown_depth: float = 0.005  # m, swing target slightly below ground for firm contact
     swing_xy_window: tuple[float, float] = (0.0, 1.0)  # part of swing with horizontal motion
 
 
 def smoothstep(s: float) -> tuple[float, float]:
-    """3s^2 - 2s^3 and its derivative (smooth 0 -> 1)."""
+    """Smoothing function and its derivative."""
     return 3*s*s - 2*s*s*s, 6*s - 6*s*s
 
 
 class MPCController:
-    """Velocity-tracking trot. Call it every physics step: tau = ctrl(data, v_cmd_body, yaw_rate)."""
+    """Velocity-tracking trot every physics step: tau = ctrl(data, v_cmd_body, yaw_rate)."""
 
     def __init__(self, model: mujoco.MjModel, cfg: ControllerConfig | None = None, mu_at=None) -> None:
         self.cfg = cfg or ControllerConfig()
@@ -79,9 +79,7 @@ class MPCController:
         # Single rigid body: total mass and inertia at the standing pose
         nominal_qpos = self.ids.home_qpos.copy()
         nominal_qpos[7:] = DEFAULT_POSE
-        mass, inertia = composite_inertia(model, nominal_qpos)
-        self.cfg.mpc.mass = mass
-        self.cfg.mpc.inertia_body = inertia
+        self.cfg.mpc.mass, self.cfg.mpc.inertia_body = composite_inertia(model, nominal_qpos)
         self.mpc = ConvexMPC(self.cfg.mpc)
         # Nominal foot positions (xy, trunk frame) in the standing pose
         data = mujoco.MjData(model)
@@ -93,25 +91,30 @@ class MPCController:
         self._jac = np.zeros((3, model.nv))
         self.reset()
 
+
     def reset(self) -> None:
         self.t = 0.0
         self._next_mpc = 0.0
-        self.forces = np.zeros((4, 3))
-        self.forces[:, 2] = self.cfg.mpc.mass*9.81 / 4  # start by carrying the weight evenly
+        self.u0 = np.zeros((4, 3))
+        # start by carrying the weight evenly
+        self.u0[:, 2] = 0.25*self.cfg.mpc.mass*9.81  
         self._was_stance = np.ones(4, dtype=bool)
         self._liftoff = np.zeros((4, 3))
         self._yaw_des: float | None = None
         self.n_qp_fail = 0
         self.mpc.reset()
 
-    # ------------------------------------------------------------------ helpers
+    # ---------------------------- helpers--------------------------------------
     def _contact_plan(self, t: float) -> NDArray[np.bool_]:
         if t < self.cfg.stand_time:
-            return np.ones(4, dtype=bool)
-        return self.cfg.gait.stance(t - self.cfg.stand_time)
+            return np.ones(4, dtype = bool)
+        
+        return self.cfg.gait.stance(t-self.cfg.stand_time)
+
 
     def _swing_progress(self, t: float) -> FloatArray:
-        return self.cfg.gait.swing_progress(t - self.cfg.stand_time)
+        return self.cfg.gait.swing_progress(t-self.cfg.stand_time)
+
 
     def _state(self, data: mujoco.MjData) -> FloatArray:
         """MPC state from MuJoCo: [rpy, CoM, omega_world, v_world, -9.81]."""
@@ -119,81 +122,94 @@ class MPCController:
         roll = np.arctan2(2*(w*x + y*z), 1 - 2*(x*x + y*y))
         pitch = np.arcsin(np.clip(2*(w*y - z*x), -1.0, 1.0))
         yaw = np.arctan2(2*(w*z + x*y), 1 - 2*(y*y + z*z))
+        # rot of body frame relative to world frame
         rot = data.xmat[self.ids.trunk].reshape(3, 3)
-        omega_world = rot @ data.qvel[3:6]  # MuJoCo gives body-frame angular velocity
+        # MPC uses world-frame but MuJoCo gives angular velocity in body-frame
+        omega_world = rot @ data.qvel[3:6]  
+        # trunk velocity close to the CoM's in world frame
+        com_vel = data.qvel[0:3]  
         com = data.subtree_com[1]
-        com_vel = data.qvel[0:3]  # trunk velocity, close to the CoM's
         return np.concatenate([[roll, pitch, yaw], com, omega_world, com_vel, [-9.81]])
 
+
     def foothold(self, data: mujoco.MjData, leg: int, v_cmd_world: FloatArray, time_to_touchdown: float) -> FloatArray:
-        """Raibert heuristic: hip at touchdown + v_cmd T_stance/2 + k (v - v_cmd)."""
-        g = self.cfg.gait
+        """Raibert heuristic."""
+        gait = self.cfg.gait
         yaw = float(self._state(data)[2])
-        v = data.qvel[0:3]
-        base = data.qpos[0:3]
-        hip = base + rot_z(yaw) @ np.array([*self.foot_nominal[leg], 0.0])
-        p = hip + v*time_to_touchdown + v_cmd_world*g.stance_time/2.0
-        p[:2] += self.cfg.raibert_k * (v[:2] - v_cmd_world[:2])
-        p[2] = self.foot_radius - self.cfg.touchdown_depth  # on the ground
+        # Mujoco convention for <freejoint> body frame, already in world frame
+        v_world = data.qvel[0:3]
+        p_base = data.qpos[0:3]
+        hip = p_base + rot_z(yaw) @ np.array([*self.foot_nominal[leg], 0.0])
+        p = hip + v_world*time_to_touchdown + 0.5*v_cmd_world*gait.stance_time
+        p[:2]+= self.cfg.raibert_k*(v_world[:2] - v_cmd_world[:2])
+        # on the ground
+        p[2] = self.foot_radius - self.cfg.touchdown_depth 
         return p
 
-    # ----------------------------------------------------------------- MPC step
+
+    # -------------------------MPC step----------------------------------------
     def _run_mpc(self, data: mujoco.MjData, v_cmd_body: FloatArray, yaw_rate: float) -> None:
         cfg = self.cfg
-        n, dt = cfg.mpc.horizon, cfg.mpc.dt
+        k, dt = cfg.mpc.horizon, cfg.mpc.dt
         x0 = self._state(data)
         if self._yaw_des is None:
             self._yaw_des = float(x0[2])
+
         v_world = rot_z(float(x0[2])) @ np.array([v_cmd_body[0], v_cmd_body[1], 0.0])
         # Reference: constant velocity, fixed height, level body
-        x_ref = np.zeros((n, 13))
-        for k in range(n):
-            tk = (k + 1)*dt
-            x_ref[k, 2] = self._yaw_des + yaw_rate*tk
-            x_ref[k, 3:5] = x0[3:5] + v_world[:2]*tk
-            x_ref[k, 5] = cfg.body_height
-            x_ref[k, 8] = yaw_rate
-            x_ref[k, 9:11] = v_world[:2]
-            x_ref[k, 12] = -9.81
-        # Contact plan and lever arms over the horizon (new footholds at predicted touchdowns)
+        x_ref = np.zeros((k, 13))
+        for i in range(k):
+            t_i = (i+1)*dt
+            x_ref[i, 2] = self._yaw_des + yaw_rate*t_i
+            x_ref[i, 3:5] = x0[3:5] + v_world[:2]*t_i
+            x_ref[i, 5] = cfg.body_height
+            x_ref[i, 8] = yaw_rate
+            x_ref[i, 9:11] = v_world[:2]
+            x_ref[i, 12] = -9.81
+
+        # Contact plan and lever arms over the horizon at predicted touchdowns
         com = x0[3:6]
-        contacts = np.zeros((n, 4), dtype=bool)
-        feet_rel = np.zeros((n, 4, 3))
-        planned = data.site_xpos[self.ids.foot_sites].copy()
+        contacts = np.zeros((k, 4), dtype = bool)
+        r_i = np.zeros((k, 4, 3))
+        planned_foot_pos = data.site_xpos[self.ids.foot_sites].copy()
         stance_prev = self._contact_plan(self.t)
-        mus = np.full((n, 4), cfg.mpc.mu)  # friction under each foot at each step
-        for k in range(n):
-            c = self._contact_plan(self.t + k*dt)
+        # friction under each foot at each step
+        mus = np.full((k, 4), cfg.mpc.mu)  
+        for i in range(k):
+            contact_i = self._contact_plan(self.t + i*dt)
             for leg in range(4):
-                if c[leg] and not stance_prev[leg]:
-                    planned[leg] = self.foothold(data, leg, v_world, k*dt)
-            contacts[k] = c
-            stance_prev = c
-            feet_rel[k] = planned - (com + v_world*(k*dt))
+                if contact_i[leg] and not stance_prev[leg]:
+                    planned_foot_pos[leg] = self.foothold(data, leg, v_world, i*dt)
+
+            contacts[i] = contact_i
+            stance_prev = contact_i
+            r_i[i] = planned_foot_pos - (com + v_world*(i*dt))
+
             if self.mu_at is not None:
-                mus[k] = [self.mu_at(planned[leg][0], planned[leg][1]) for leg in range(4)]
+                mus[i] = [self.mu_at(planned_foot_pos[leg][0], planned_foot_pos[leg][1]) for leg in range(4)]
 
         if self.mu_at is not None:
             self.mpc.set_mu(mus)
         
-        self.forces = self.mpc.solve(x0, x_ref, feet_rel, contacts)
+        self.u0 = self.mpc.solve(x0, x_ref, r_i, contacts)
 
         if self.mpc.last_status not in ("solved", "solved inaccurate"):
             self.n_qp_fail+= 1
+
         self._yaw_des+= yaw_rate*dt
 
-    # ------------------------------------------------------------ 1 kHz torques
+
+    # -----------------------------1 kHz loop-------------------------------- 
     def __call__(self, data: mujoco.MjData, v_cmd_body: FloatArray, yaw_rate: float = 0.0) -> FloatArray:
         """Return the 12 joint torques for this physics step."""
-
         cfg = self.cfg
         # Ramp the speed command up from 0 once trotting starts
-        ramp = max(0.0, self.t - cfg.stand_time)*cfg.accel_limit
+        speed_max = max(0.0, self.t-cfg.stand_time)*cfg.accel_limit
         speed = float(np.linalg.norm(v_cmd_body))
-        if speed > ramp:
-            v_cmd_body = v_cmd_body*(ramp/speed)
+        if speed > speed_max:
+            v_cmd_body = v_cmd_body*(speed_max/speed)
 
-        if self.t >= self._next_mpc - 1e-9:
+        if self.t >= self._next_mpc-1e-9:
             self._run_mpc(data, v_cmd_body, yaw_rate)
             self._next_mpc+= cfg.mpc.dt
 
@@ -202,48 +218,55 @@ class MPCController:
         yaw = float(self._state(data)[2])
         v_world = rot_z(yaw) @ np.array([v_cmd_body[0], v_cmd_body[1], 0.0])
         tau = np.zeros(12)
-        g = cfg.gait
+        gait = cfg.gait
+
         for leg in range(4):
             dofs = self.ids.leg_dofs[leg]
             mujoco.mj_jacSite(self.model, data, self._jac, None, int(self.ids.foot_sites[leg]))
             j_leg = self._jac[:, dofs]
+
             if stance[leg]:
-                # tau = -J^T (f + damping) + bias: push the ground with -f; bias carries the leg
-                v_foot = self._jac @ data.qvel
-                tau[3*leg : 3*leg + 3] = (-j_leg.T @ (self.forces[leg] + cfg.stance_kd_foot*v_foot) + data.qfrc_bias[dofs])
+                # tau = -J'(f + damping) + bias
+                v_foot = self._jac@data.qvel
+                tau[3*leg : 3*leg + 3] = (-j_leg.T @ (self.u0[leg]+cfg.stance_kd_foot*v_foot) + data.qfrc_bias[dofs])
+
             else:
                 if self._was_stance[leg]:
                     self._liftoff[leg] = data.site_xpos[self.ids.foot_sites[leg]].copy()
-                s = float(progress[leg])
-                target = self.foothold(data, leg, v_world, (1.0 - s)*g.swing_time)
+
+                phase = float(progress[leg])
+                target = self.foothold(data, leg, v_world, (1.0-phase)*gait.swing_time)
                 p0 = self._liftoff[leg]
-                # Horizontal: smooth move from lift-off to target
-                a, b = cfg.swing_xy_window
-                sxy = float(np.clip((s - a) / (b - a), 0.0, 1.0))
-                h, dh = smoothstep(sxy)
-                dh = dh / (b - a) if a < s < b else 0.0
-                p_des = p0 + (target - p0)*h
-                v_des = (target - p0) * dh / g.swing_time
-                # Vertical: up to swing_height in the first half, down to target in the second
-                if s < 0.5:
-                    z, dz = smoothstep(2*s)
-                    p_des[2] = p0[2] + cfg.swing_height*z
-                    v_des[2] = cfg.swing_height*dz*2/g.swing_time
+                # Smooth Horizontal motion from lift-off position to target position
+                xy_start, xy_end = cfg.swing_xy_window
+                sxy = float(np.clip((phase-xy_start)/(xy_end-xy_start), 0.0, 1.0))
+                blend_xy, dblend_xy = smoothstep(sxy)
+                dblend_xy = dblend_xy/(xy_end-xy_start) if xy_start < phase < xy_end else 0.0
+                p_des = p0 + (target - p0)*blend_xy
+                v_des = (target - p0)*dblend_xy/gait.swing_time
+                # Vertical motion up to swing_height in the first half, down to target in the second
+                if phase < 0.5:
+                    blend_z, blend_dz = smoothstep(2*phase)
+                    p_des[2] = p0[2] + cfg.swing_height*blend_z
+                    v_des[2] = 2*cfg.swing_height*blend_dz/gait.swing_time
 
                 else:
-                    z, dz = smoothstep(2*s-1)
-                    p_des[2] = p0[2] + cfg.swing_height + (target[2] - p0[2] - cfg.swing_height)*z
-                    v_des[2] = (target[2] - p0[2] - cfg.swing_height)* dz*2/g.swing_time
-                # Cartesian PD on the foot, mapped to joint torques
-                p = data.site_xpos[self.ids.foot_sites[leg]]
-                v = self._jac @ data.qvel
-                force = cfg.swing_kp*(p_des - p) + cfg.swing_kd*(v_des - v)
-                tau[3*leg : 3*leg + 3] = j_leg.T @ force + data.qfrc_bias[dofs]
+                    blend_z, blend_dz = smoothstep(2*phase-1)
+                    p_des[2] = p0[2] + cfg.swing_height + (target[2]-p0[2]-cfg.swing_height)*blend_z
+                    v_des[2] = 2*(target[2]-p0[2]-cfg.swing_height)*blend_dz/gait.swing_time
+
+                # Cartesian PD on the foot mapped to joint torques
+                p_curr = data.site_xpos[self.ids.foot_sites[leg]]
+                v_curr = self._jac @ data.qvel
+                force = cfg.swing_kp*(p_des-p_curr) + cfg.swing_kd*(v_des-v_curr)
+                tau[3*leg : 3*leg+3] = j_leg.T@force + data.qfrc_bias[dofs]
+
         if cfg.compensate_joint_friction:
             # Cancel the Go1 model's joint damping and friction so the MPC forces reach the ground
             qd = data.qvel[6:]
             tau+= self.model.dof_damping[6:]*qd + self.model.dof_frictionloss[6:]*np.tanh(qd/0.05)
+
         self._was_stance = stance
-        self.t += self.model.opt.timestep
+        self.t+= self.model.opt.timestep
         out: FloatArray = np.clip(tau, -TORQUE_LIMIT, TORQUE_LIMIT)
         return out

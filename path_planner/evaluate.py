@@ -5,33 +5,30 @@ Every planner gets the same maps. Each plan is then run many times through the M
 stochastic step model (slip left/right, fall), so the comparison measures what happens when
 the robot does not always go where it is told:
 
-  MDP                 value-iteration policy (picks direction and speed per tile)
-  A* terrain (walk)   cheapest path under the MDP's terrain costs, walking, replans after a slip
-  A* terrain (fast)   same at fast speed
-  A* shortest (walk)  shortest path, terrain ignored, replans after a slip
+  MDP        value-iteration policy (picks direction and speed per tile)
+  A* (slow)  shortest path at slow speed, terrain ignored, replans after a slip
+  A* (walk)  same at walking speed
+  A* (fast)  same at fast speed
 
 Note: under the nominal model (slip scale 1.0) the MDP is solving exactly the problem it is
 scored on, so it should win on expected reward. The slip-scale runs (e.g. 1.5 = the world
 is 50% more slippery than the MDP assumed) check how it holds up when its model is wrong; the
 MuJoCo runs (scripts/run_planner_sim.py) check it against real physics.
 
-    python -m Planner.evaluate                              # 30 random maps + the 5 hand-made ones
-    python -m Planner.evaluate --maps 50 --episodes 500 --out results/grid
+    python -m path_planner.evaluate                         # 30 random maps + the 5 hand-made ones
+    python -m path_planner.evaluate --maps 50 --episodes 500 --out results/grid
 """
 
 from __future__ import annotations
-
 import argparse
 import csv
 import time
 from collections import defaultdict
 from dataclasses import asdict, dataclass
 from pathlib import Path
-
 import numpy as np
-
-import Planner.AStar_Planner as astar
-import Planner.MDP_Planner as mdp
+import path_planner.astar as astar
+import path_planner.mdp as mdp
 import scripts.make_world as mw
 from scripts.random_maps import random_layouts
 
@@ -39,13 +36,12 @@ ROOT = Path(__file__).resolve().parents[1]
 
 PLANNERS = {
     "MDP": lambda t, s, g: mdp.MDPAgent(t, s, g, name="MDP"),
-    "A* terrain (walk)": lambda t, s, g: astar.AStarAgent(t, s, g, "walk", "terrain"),
-    "A* terrain (fast)": lambda t, s, g: astar.AStarAgent(t, s, g, "fast", "terrain"),
-    "A* shortest (walk)": lambda t, s, g: astar.AStarAgent(t, s, g, "walk", "shortest"),
+    "A* (slow)": lambda t, s, g: astar.AStarAgent(t, s, g, "slow"),
+    "A* (walk)": lambda t, s, g: astar.AStarAgent(t, s, g, "walk"),
+    "A* (fast)": lambda t, s, g: astar.AStarAgent(t, s, g, "fast"),
 }
 # fixed categorical order (validated palette); the colour follows the planner everywhere
-COLORS = {"MDP": "#257de0", "A* terrain (walk)": "#f47230",
-          "A* terrain (fast)": "#00b894", "A* shortest (walk)": "#f2a600"}
+COLORS = {"MDP": "#257de0", "A* (slow)": "#f2a600", "A* (walk)": "#f47230", "A* (fast)": "#00b894"}
 HANDMADE = ["path", "icefield", "gates", "maze", "split"]
 
 
@@ -258,7 +254,7 @@ def plot_example(name: str, layout: list[str], path: Path) -> None:
     mdp.plot_policy(terrain, start, goal, policy, V, ax=a1,
                     title=f"MDP policy on '{name}' (arrow length = speed)")
     a2.imshow(terrain, cmap=ListedColormap(mdp.TERRAIN_COLORS), vmin=0, vmax=3)
-    offsets = {"A* terrain (walk)": -0.12, "A* terrain (fast)": 0.0, "A* shortest (walk)": 0.12}
+    offsets = {"A* (slow)": -0.12, "A* (walk)": 0.0, "A* (fast)": 0.12}
     for p, off in offsets.items():
         agent = PLANNERS[p](terrain, start, goal)
         rs, cs = zip(*agent.path)

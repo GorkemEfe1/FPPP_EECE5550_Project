@@ -1,13 +1,11 @@
 """ Integration test: a planner drives the Go1 through MuJoCo to the goal. """
 
 from __future__ import annotations
-
 import pytest
-
-import Planner.AStar_Planner as A
-import Planner.MDP_Planner as mdp
+import path_planner.astar as A
+import path_planner.mdp as mdp
 import scripts.make_world as mw
-from Planner.follow import FollowConfig, lane_command, run_in_sim
+from path_planner.follow import FollowConfig, lane_command, run_in_sim
 
 
 @pytest.fixture(scope="module")

@@ -1,11 +1,9 @@
 """ Tests of the random map generator. """
 
 from __future__ import annotations
-
 import numpy as np
 import pytest
-
-import Planner.MDP_Planner as mdp
+import path_planner.mdp as mdp
 from scripts.random_maps import MapConfig, random_layout, random_layouts, reachable
 
 
