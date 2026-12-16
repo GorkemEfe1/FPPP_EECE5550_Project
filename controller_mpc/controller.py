@@ -269,5 +269,5 @@ class MPCController:
 
         self._was_stance = stance
         self.t+= self.model.opt.timestep
-        out: FloatArray = np.clip(tau, -TORQUE_LIMIT, TORQUE_LIMIT)
-        return out
+        tau_out: FloatArray = np.clip(tau, -TORQUE_LIMIT, TORQUE_LIMIT)
+        return tau_out
