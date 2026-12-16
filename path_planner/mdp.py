@@ -124,7 +124,7 @@ def scaled_uncertainty(scale: float) -> dict:
 
 # reward function
 def reward(t, s):
-    rw = -mw.TILE / speed[s]
+    rw = -mw.TILE/speed[s]
     if t == norm:
         rw = rw
     elif t == M:

@@ -150,7 +150,7 @@ def run_in_sim(world: str | Path, layout: list[str], agent, cfg: FollowConfig | 
             now = (min(max(now[0], 0), rows-1), min(max(now[1], 0), cols-1))
             if now!= cell and terrain[now]!= mdp.OBS:
                 expected = mdp.next_cell(*cell, action[0], rows, cols, terrain)
-                res.off_plan_moves += now != expected
+                res.off_plan_moves+= now!= expected
                 cell = now
                 res.cells.append(cell)
                 if cell!= goal:
