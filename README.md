@@ -64,8 +64,8 @@ python -m path_planner.astar maze --plot
 
 # watch a planner drive the robot in MuJoCo
 python scripts/run_planner_sim.py --world split --planner mdp
-python scripts/run_planner_sim.py --random 2 --planner astar-shortest
-#   planners: mdp | astar | astar-fast | astar-shortest
+python scripts/run_planner_sim.py --random 2 --planner astar-fast
+#   planners: mdp | astar-slow | astar-walk | astar-fast
 
 # full comparisons
 python -m path_planner.evaluate --maps 30 --episodes 300

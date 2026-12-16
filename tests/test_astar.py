@@ -9,7 +9,7 @@ import path_planner.mdp as mdp
 import scripts.make_world as mw
 
 
-def dijkstra_cost(terrain, start, goal, speed, mode):
+def dijkstra_cost(terrain, start, goal, speed):
     """Reference cheapest-path cost, written separately from the planner."""
     rows, cols = terrain.shape
     dist = np.full((rows, cols), np.inf)
@@ -19,7 +19,7 @@ def dijkstra_cost(terrain, start, goal, speed, mode):
         d, (r, c) = heapq.heappop(heap)
         if d > dist[r, c]:
             continue
-        cost = A.step_cost(int(terrain[r, c]), speed, mode)
+        cost = A.step_cost(speed)
         for dr, dc in [(-1, 0), (1, 0), (0, -1), (0, 1)]:
             nr, nc = r + dr, c + dc
             if 0 <= nr < rows and 0 <= nc < cols and d + cost < dist[nr, nc]:
@@ -46,18 +46,15 @@ def test_open_ground_is_manhattan(speed):
     assert res.cost == pytest.approx(7 * mw.TILE / mdp.speed[speed])
 
 
-def test_terrain_mode_detours_around_ice_shortest_does_not():
-    layout = [".......",
-              "S.ii..G"]
+@pytest.mark.parametrize("speed", list(mdp.speed))
+def test_ignores_terrain(speed):
+    layout = ["........",
+              "S.iii..G"]
     terrain, start, goal, _, _ = mdp.load_map(layout)
 
-    shortest = A.astar(terrain, start, goal, mode="shortest")
-    assert A.terrain_counts(shortest.path, terrain)["ice"] == 2  # straight through
-
-    safe = A.astar(terrain, start, goal, mode="terrain")
-    assert_valid_path(safe.path, start, goal, terrain.shape)
-    assert A.terrain_counts(safe.path, terrain)["ice"] == 0
-    assert safe.cost < A.path_cost(shortest.path, terrain)
+    res = A.astar(terrain, start, goal, speed)
+    assert res.path == [(1, c) for c in range(8)]  # straight through the ice
+    assert A.terrain_counts(res.path, terrain)["ice"] == 3
 
 
 def test_goal_on_start_is_zero_cost():
@@ -67,8 +64,7 @@ def test_goal_on_start_is_zero_cost():
 
 
 @pytest.mark.parametrize("seed", range(20))
-@pytest.mark.parametrize("mode", A.MODES)
-def test_matches_dijkstra_on_random_maps(seed, mode):
+def test_matches_dijkstra_on_random_maps(seed):
     rng = np.random.default_rng(seed)
     rows, cols = rng.integers(4, 15, size=2)
     terrain = rng.choice([mdp.norm, mdp.M, mdp.I], size=(rows, cols), p=[0.5, 0.25, 0.25])
@@ -76,13 +72,13 @@ def test_matches_dijkstra_on_random_maps(seed, mode):
     goal = (int(rng.integers(rows)), int(rng.integers(cols)))
     speed = str(rng.choice(list(mdp.speed)))
 
-    res = A.astar(terrain, start, goal, speed, mode)
+    res = A.astar(terrain, start, goal, speed)
     assert_valid_path(res.path, start, goal, terrain.shape)
-    assert res.cost == pytest.approx(dijkstra_cost(terrain, start, goal, speed, mode))
-    assert res.cost == pytest.approx(A.path_cost(res.path, terrain, speed, mode))
+    assert res.cost == pytest.approx(dijkstra_cost(terrain, start, goal, speed))
+    assert res.cost == pytest.approx(A.path_cost(res.path, speed))
 
     # the heuristic may only save work, never change the answer
-    dij = A.astar(terrain, start, goal, speed, mode, use_heuristic=False)
+    dij = A.astar(terrain, start, goal, speed, use_heuristic=False)
     assert dij.cost == pytest.approx(res.cost)
     assert res.expanded <= dij.expanded
 
@@ -115,5 +111,3 @@ def test_bad_arguments():
     terrain = np.zeros((2, 2), dtype=int)
     with pytest.raises(ValueError):
         A.astar(terrain, (0, 0), (1, 1), speed="sprint")
-    with pytest.raises(ValueError):
-        A.astar(terrain, (0, 0), (1, 1), mode="risky")
