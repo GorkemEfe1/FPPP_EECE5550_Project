@@ -196,7 +196,7 @@ def run_in_sim(world: str | Path, layout: list[str], agent, cfg: FollowConfig | 
                 break
             if handle is not None:
                 with handle.lock():
-                    # follow by the robot's displacement only, so mouse pans/rotations stay
+                    # follow by the robot's displacement
                     handle.cam.lookat[:] += data.qpos[:3] - cam_prev
                 cam_prev = data.qpos[:3].copy()
                 handle.sync()
