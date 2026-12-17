@@ -53,23 +53,30 @@ go1_ws/
 
 ### To run the map generator script
 ```sh
-source <path to u virtual env>/bin/activate
+source <path to your virtual env>/bin/activate
 cd go1_ws/
+
+# build the map world files
 python scripts/make_world.py
 python scripts/random_maps.py --n 5 --write
 
 # planners on a map
 python -m path_planner.mdp maze --plot
-python -m path_planner.astar maze --plot
+python -m path_planner.astar maze --plot                 # normal A*, all three speeds
+python -m path_planner.astar maze --cost terrain --plot  # terrain-aware A*
+python -m path_planner.astar maze --cost risk --plot     # risk-aware A*
 
 # watch a planner drive the robot in MuJoCo
 python scripts/run_planner_sim.py --world split --planner mdp
 python scripts/run_planner_sim.py --random 2 --planner astar-slow
-#   planners: mdp | astar-slow | astar-walk | astar-fast
+#   planners: mdp
+#             astar-slow | astar-walk | astar-fast
+#             astar-terrain-slow | astar-terrain-walk | astar-terrain-fast
+#             astar-risk
 
-# full comparisons
-python -m path_planner.evaluate --maps 30 --episodes 300
-python scripts/run_planner_sim.py --eval --random-maps 5 --seeds 3
+# full comparisons between all 8 planners
+python -m path_planner.evaluate --maps 30 --episodes 300           
+python scripts/run_planner_sim.py --eval --random-maps 5 --seeds 3 
 ```
 
 To launch go1 in test.world.xml **(default)**
