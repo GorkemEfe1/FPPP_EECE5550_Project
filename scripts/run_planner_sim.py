@@ -5,48 +5,59 @@ Run the planners on the Go1 in MuJoCo (convex MPC trot underneath).
 
 Watch one run in the viewer:
     python scripts/run_planner_sim.py --world path --planner mdp
-    python scripts/run_planner_sim.py --world maze --planner astar-walk
-    python scripts/run_planner_sim.py --random 3 --planner astar-fast         # random map, seed 3
+    python scripts/run_planner_sim.py --world maze --planner astar-risk
+    python scripts/run_planner_sim.py --random 2 --planner astar-slow
 
-Headless comparison of all planners (runs in parallel, writes results/sim/):
-    python scripts/run_planner_sim.py --eval                       # 5 hand-made + 5 random maps
-    python scripts/run_planner_sim.py --eval --random-maps 10 --seeds 3 --jobs 8
+Headless comparison (writes sim_runs.csv, summary.md and plots to results/sim/):
+    python scripts/run_planner_sim.py --eval
+    python scripts/run_planner_sim.py --eval --planners mdp astar-walk astar-risk --seeds 3
 
-Planners: mdp, astar-slow, astar-walk, astar-fast (shortest path at one fixed speed).
+Planners:
+    mdp
+    astar-slow, astar-walk, astar-fast                          shortest path, fixed speed
+    astar-terrain-slow, astar-terrain-walk, astar-terrain-fast  + mud/ice penalty
+    astar-risk                                                  + fall risk, speed per terrain
 """
 
 from __future__ import annotations
 import argparse
 import csv
-import json
 import os
 import sys
 import time
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from pathlib import Path
-import numpy as np 
-import path_planner.mdp as mdp  
-import scripts.make_world as mw  
-from path_planner.evaluate import COLORS, HANDMADE, PLANNERS, _style 
-from path_planner.follow import run_in_sim 
-from scripts.random_maps import random_layout 
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))  # so `python scripts/run_planner_sim.py` finds the packages
+sys.path.insert(0, str(ROOT))  # must come before the project imports
 
-KEYS = {"mdp": "MDP", "astar-slow": "A* (slow)", "astar-walk": "A* (walk)",
-        "astar-fast": "A* (fast)"}
+import numpy as np
+import path_planner.astar as astar
+import path_planner.mdp as mdp
+import scripts.make_world as mw
+from path_planner.evaluate import COLORS, HANDMADE, _style
+from path_planner.follow import run_in_sim
+from scripts.random_maps import random_layout
+
+# command-line name -> display name
+KEYS = {"mdp": "MDP",
+        **{k: astar.default_name(speed, cost) for k, (cost, speed) in astar.PLANNERS.items()}}
+
+def make_agent(key: str, terrain, start, goal):
+    if key == "mdp":
+        return mdp.MDPAgent(terrain, start, goal, name="MDP")
+    return astar.make_agent(key, terrain, start, goal)
 
 
 def world_for(name: str, layout: list[str]) -> Path:
-    """World file for a layout, (re)written so it always matches the layout."""
+    """World file for a layout, rewritten so it always matches the layout."""
     return mw.write_world(name, layout)
 
 
 def run_job(job):
-    name, layout, planner, seed = job
+    name, layout, key, seed = job
     terrain, start, goal, _, _ = mdp.load_map(layout)
-    agent = PLANNERS[planner](terrain, start, goal)
+    agent = make_agent(key, terrain, start, goal)
     t0 = time.perf_counter()
     res = run_in_sim(mw.WORLD_DIR/f"{name}.world.xml", layout, agent, seed=seed)
     return res, time.perf_counter() - t0
@@ -54,7 +65,7 @@ def run_job(job):
 
 def summarize(results) -> list[dict]:
     out = []
-    for p in PLANNERS:
+    for p in KEYS.values():
         rs = [r for r in results if r.planner == p]
         if not rs:
             continue
@@ -73,7 +84,7 @@ def summarize(results) -> list[dict]:
     return out
 
 
-def markdown(summary, results) -> str:
+def summary_table(summary) -> str:
     lines = ["| planner | runs | success | fell | timeout | time to goal (s) | time on ice (s) | "
              "foot slip (m) | off-plan cell moves | max tilt (deg) |",
              "|---|---|---|---|---|---|---|---|---|---|"]
@@ -82,18 +93,26 @@ def markdown(summary, results) -> str:
                      f"{r['timeout']:.0%} | {r['time_to_goal']:.1f} | {r['ice_time']:.1f} | "
                      f"{r['slip_distance']:.2f} | {r['off_plan_moves']:.2f} | "
                      f"{r['max_tilt_deg']:.1f} |")
-    lines += ["", "Per run:", "", "| map | planner | seed | outcome | time (s) | ice (s) | "
-              "slip (m) |", "|---|---|---|---|---|---|---|"]
-    for r in sorted(results, key=lambda r: (r.world, list(PLANNERS).index(r.planner), r.seed)):
-        lines.append(f"| {r.world} | {r.planner} | {r.seed} | {r.outcome} | {r.time:.1f} | "
-                     f"{r.ice_time:.1f} | {r.slip_distance:.2f} |")
+    return "\n".join(lines)
+
+
+def per_map_table(results, maps: list[str]) -> str:
+    """Success rate of each planner on each map, over all seeds."""
+    planners = [p for p in KEYS.values() if any(r.planner == p for r in results)]
+    lines = ["| map | " + " | ".join(planners) + " |", "|---" * (len(planners) + 1) + "|"]
+    for m in maps:
+        cells = []
+        for p in planners:
+            rs = [r for r in results if r.world == m and r.planner == p]
+            cells.append(f"{np.mean([r.outcome == 'goal' for r in rs]):.0%}" if rs else "-")
+        lines.append(f"| {m} | " + " | ".join(cells) + " |")
     return "\n".join(lines)
 
 
 def plot_summary(summary, path: Path) -> None:
     import matplotlib.pyplot as plt
 
-    fig, axes = plt.subplots(1, 3, figsize=(13, 4))
+    fig, axes = plt.subplots(1, 3, figsize=(15, 4.8))
     names = [r["planner"] for r in summary]
     panels = [("success", "Reached the goal (%)", 100), ("fell", "Fell (%)", 100),
               ("time_to_goal", "Time to goal when reached (s)", 1)]
@@ -105,7 +124,7 @@ def plot_summary(summary, path: Path) -> None:
             if np.isfinite(v):
                 ax.text(b.get_x() + b.get_width()/2, b.get_height(), f"{v:.0f}",
                         ha="center", va="bottom", fontsize=8, color="#2b2b2b")
-        ax.set_xticks(range(len(names)), [n.replace(" (", "\n(") for n in names], fontsize=8)
+        ax.set_xticks(range(len(names)), names, fontsize=8, rotation=35, ha="right")
         ax.set_title(title, fontsize=11, loc="left", color="#1d1d1d")
         _style(ax)
     fig.suptitle("Go1 in MuJoCo with the convex MPC, all maps", fontsize=11, x=0.01, ha="left")
@@ -115,7 +134,7 @@ def plot_summary(summary, path: Path) -> None:
 
 
 def plot_traces(name: str, layout: list[str], results, path: Path) -> None:
-    """Trunk trajectories of every planner on one map, over the terrain."""
+    """Trunk trajectory of every planner on one map (seed 0), over the terrain."""
     import matplotlib.pyplot as plt
     from matplotlib.colors import ListedColormap
 
@@ -123,14 +142,15 @@ def plot_traces(name: str, layout: list[str], results, path: Path) -> None:
     fig, ax = plt.subplots(figsize=(1.5 + 0.7*cols, 1.2 + 0.7*rows))
     ax.imshow(terrain, cmap=ListedColormap(mdp.TERRAIN_COLORS), vmin=0, vmax=3,
               extent=(0, cols*mw.TILE, 0, rows*mw.TILE))
-    names = list(PLANNERS)
+    here = [r for r in results if r.world == name and r.seed == 0]
+    names = [p for p in KEYS.values() if any(r.planner == p for r in here)]
     for j, p in enumerate(names):
-        off = (j - (len(names) - 1)/2)*0.08  # small shift so overlapping routes stay visible
+        off = (j - (len(names) - 1)/2)*0.08  # keeps overlapping routes visible
         z = 5 if p == "MDP" else 3
-        for r in [r for r in results if r.world == name and r.planner == p]:
+        for r in [r for r in here if r.planner == p]:
             xs, ys = (np.array(v) + off for v in zip(*r.trace))
             ax.plot(xs, ys, "-", color=COLORS[p], lw=2, alpha=0.9, zorder=z,
-                    label=f"{p}: {r.outcome}, {r.time:.0f} s" if r.seed == 0 else None)
+                    label=f"{p}: {r.outcome}, {r.time:.0f} s")
             if r.outcome == "fell":
                 ax.plot(xs[-1], ys[-1], "x", color="#1d1d1d", ms=12, mew=3, zorder=6)
     sx, sy = mdp.coord_grid(*start, rows)
@@ -150,14 +170,13 @@ def evaluate(args) -> None:
     layouts = {} if args.no_handmade else {n: mw.WORLDS[n] for n in HANDMADE if n in mw.WORLDS}
     for s in range(args.random_maps):
         layouts[f"random_{s}"] = random_layout(s)
-    for name, layout in layouts.items():
-        world_for(name, layout)
     if not layouts:
         sys.exit("no maps to run: drop --no-handmade or set --random-maps")
-    planners = [KEYS[k] for k in args.planners]
-    jobs = [(n, lay, p, seed) for n, lay in layouts.items() for p in planners
+    for name, layout in layouts.items():
+        world_for(name, layout)
+    jobs = [(n, lay, k, seed) for n, lay in layouts.items() for k in args.planners
             for seed in range(args.seeds)]
-    print(f"{len(jobs)} MuJoCo runs ({len(layouts)} maps x {len(planners)} planners x "
+    print(f"{len(jobs)} MuJoCo runs ({len(layouts)} maps x {len(args.planners)} planners x "
           f"{args.seeds} seeds) on {args.jobs} processes", flush=True)
 
     results = []
@@ -166,7 +185,7 @@ def evaluate(args) -> None:
         for i, f in enumerate(as_completed(futures), 1):
             r, wall = f.result()
             results.append(r)
-            print(f"  [{i}/{len(jobs)}] {r.world:10s} {r.planner:20s} seed {r.seed}: "
+            print(f"  [{i}/{len(jobs)}] {r.world:10s} {r.planner:24s} seed {r.seed}: "
                   f"{r.outcome:7s} {r.time:6.1f} s sim, {wall:5.1f} s wall", flush=True)
 
     out = args.out
@@ -176,18 +195,17 @@ def evaluate(args) -> None:
         w = csv.DictWriter(f, fieldnames=list(rows[0]))
         w.writeheader()
         w.writerows(rows)
-    (out/"traces.json").write_text(json.dumps(
-        [dict(world=r.world, planner=r.planner, seed=r.seed, outcome=r.outcome, time=r.time,
-              trace=[[round(x, 3), round(y, 3)] for x, y in r.trace]) for r in results]))
     summary = summarize(results)
-    table = markdown(summary, results)
-    (out/"summary.md").write_text(f"# MuJoCo evaluation\n\n{len(layouts)} maps, "
-                                  f"{args.seeds} seed(s) per map and planner.\n\n{table}\n")
+    table = summary_table(summary)
+    (out/"summary.md").write_text(
+        f"# MuJoCo evaluation\n\n{len(layouts)} maps, {args.seeds} seed(s) per map and "
+        f"planner. Per-run results are in sim_runs.csv.\n\n{table}\n\n"
+        f"## Success rate per map\n\n{per_map_table(results, list(layouts))}\n")
     plot_summary(summary, out/"summary.png")
     for name in layouts:
         if name in ("path", "split", "icefield", "random_3"):
             plot_traces(name, layouts[name], results, out/f"traces_{name}.png")
-    print(table.split("\n\nPer run")[0])
+    print(table)
     print(f"\nwrote {out}")
 
 
@@ -198,7 +216,7 @@ def main(argv=None) -> None:
     p.add_argument("--random", type=int, metavar="SEED", help="use random map SEED instead")
     p.add_argument("--planner", choices=list(KEYS), default="mdp")
     p.add_argument("--fast", action="store_true", help="don't slow the viewer to real time")
-    p.add_argument("--eval", action="store_true", help="headless comparison of all planners")
+    p.add_argument("--eval", action="store_true", help="headless comparison of the planners")
     p.add_argument("--planners", nargs="+", choices=list(KEYS), default=list(KEYS))
     p.add_argument("--random-maps", type=int, default=5)
     p.add_argument("--no-handmade", action="store_true")
@@ -218,9 +236,9 @@ def main(argv=None) -> None:
     print("\n".join(layout))
     world = world_for(name, layout)
     terrain, start, goal, _, _ = mdp.load_map(layout)
-    agent = PLANNERS[KEYS[args.planner]](terrain, start, goal)
+    agent = make_agent(args.planner, terrain, start, goal)
     res = run_in_sim(world, layout, agent, viewer=True, realtime=not args.fast)
-    print({k: v for k, v in res.row().items()})
+    print(res.row())
 
 
 if __name__ == "__main__":
