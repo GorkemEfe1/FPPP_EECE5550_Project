@@ -5,10 +5,12 @@ Every planner gets the same maps. Each plan is then run many times through the M
 stochastic step model (slip left/right, fall), so the comparison measures what happens when
 the robot does not always go where it is told:
 
-  MDP        value-iteration policy (picks direction and speed per tile)
-  A* (slow)  shortest path at slow speed, terrain ignored, replans after a slip
-  A* (walk)  same at walking speed
-  A* (fast)  same at fast speed
+  MDP                      value-iteration policy (picks direction and speed per tile)
+  A* (slow/walk/fast)      shortest path at one fixed speed, terrain ignored
+  Terrain-aware A* (...)   adds the mud/ice penalty, one fixed speed
+  Risk-aware A*            adds the fall risk, picks its speed per terrain
+
+Every A* version replans after a slip.
 
 Note: under the nominal model (slip scale 1.0) the MDP is solving exactly the problem it is
 scored on, so it should win on expected reward. The slip-scale runs (e.g. 1.5 = the world
@@ -36,12 +38,12 @@ ROOT = Path(__file__).resolve().parents[1]
 
 PLANNERS = {
     "MDP": lambda t, s, g: mdp.MDPAgent(t, s, g, name="MDP"),
-    "A* (slow)": lambda t, s, g: astar.AStarAgent(t, s, g, "slow"),
-    "A* (walk)": lambda t, s, g: astar.AStarAgent(t, s, g, "walk"),
-    "A* (fast)": lambda t, s, g: astar.AStarAgent(t, s, g, "fast"),
+    **{astar.default_name(speed, cost): (lambda t, s, g, k=k: astar.make_agent(k, t, s, g))
+       for k, (cost, speed) in astar.PLANNERS.items()},
 }
-# fixed categorical order (validated palette); the colour follows the planner everywhere
-COLORS = {"MDP": "#257de0", "A* (slow)": "#f2a600", "A* (walk)": "#f47230", "A* (fast)": "#00b894"}
+COLORS = {"MDP": "#257de0", "A* (slow)": "#f2a600", "A* (walk)": "#f47230", "A* (fast)": "#00b894",
+          "Terrain-aware A* (slow)": "#b07cd8", "Terrain-aware A* (walk)": "#8e44ad",
+          "Terrain-aware A* (fast)": "#5b2c83", "Risk-aware A*": "#e0245e"}
 HANDMADE = ["path", "icefield", "gates", "maze", "split"]
 
 
@@ -156,7 +158,7 @@ def head_to_head(ep_rows, base="MDP") -> list[dict]:
     s = per_map_success(ep_rows)
     scales = sorted({k[0] for k in s})
     maps = sorted({k[1] for k in s})
-    others = sorted({k[2] for k in s} - {base})
+    others = [p for p in PLANNERS if p != base and any(k[2] == p for k in s)]
     out = []
     for scale in scales:
         for o in others:
@@ -254,7 +256,7 @@ def plot_example(name: str, layout: list[str], path: Path) -> None:
     mdp.plot_policy(terrain, start, goal, policy, V, ax=a1,
                     title=f"MDP policy on '{name}' (arrow length = speed)")
     a2.imshow(terrain, cmap=ListedColormap(mdp.TERRAIN_COLORS), vmin=0, vmax=3)
-    offsets = {"A* (slow)": -0.12, "A* (walk)": 0.0, "A* (fast)": 0.12}
+    offsets = {"A* (walk)": -0.12, "Terrain-aware A* (walk)": 0.0, "Risk-aware A*": 0.12}
     for p, off in offsets.items():
         agent = PLANNERS[p](terrain, start, goal)
         rs, cs = zip(*agent.path)
@@ -291,8 +293,6 @@ def main(argv=None) -> None:
 
     out = args.out
     write_csv(out/"per_map.csv", summarize(ep_rows, plan_rows, per_map=True))
-    write_csv(out/"summary.csv", summary)
-    write_csv(out/"head_to_head.csv", h2h)
     table = markdown_table(summary, h2h)
     (out/"summary.md").write_text(f"# Grid evaluation\n\n{len(layouts)} maps "
                                   f"({', '.join(list(layouts)[:6])}, ...), {args.episodes} "

@@ -88,7 +88,6 @@ def lane_command(pos, cell, d, s, rows, terrain, cfg: FollowConfig):
     onto the line through the cell centres."""
     rows_, cols = terrain.shape
     target = mdp.next_cell(*cell, d, rows_, cols, terrain)
-    tx, ty = mdp.coord_grid(*target, rows)
     cx, cy = mdp.coord_grid(*cell, rows)
     dr, dc = mdp.direction[d]
     along = np.array([dc, -dr], dtype=float)  # grid up (-row) is world +y
@@ -115,7 +114,7 @@ def run_in_sim(world: str | Path, layout: list[str], agent, cfg: FollowConfig | 
     agent.reset()
 
     dt = model.opt.timestep
-    sub = max(1, int(round(cfg.control_dt / dt)))
+    sub = max(1, int(round(cfg.control_dt/dt)))
     first = agent.act(start)
     nominal = len(getattr(agent, "path", [])) or (abs(goal[0] - start[0]) + abs(goal[1] - start[1]) + 1)
     limit = min(cfg.max_seconds, cfg.timeout_factor*nominal*mw.TILE/mdp.speed[first[1]] + 10.0)
